@@ -24,7 +24,7 @@ internal static partial class PlaceChecks
         Pack? pack = null; bool sound = false; r.Part(1, "place", () =>
         {
             try { pack = Pack.Open(folder, pinned: false); } catch (InvalidDataException e) { r.Say(false, OnPlace[0], e.Message); r.NotRun(OnPlace[1], "the pack does not open"); r.NotRun(OnPlace[2], "the pack does not open"); return; }
-            r.Say(true, OnPlace[0]); r.Say(pack.ManifestSha == Pack.Pinned, OnPlace[1], pack.ManifestSha[..12]); try { pack.Verify(); sound = true; r.Say(true, OnPlace[2]); } catch (InvalidDataException e) { r.Say(false, OnPlace[2], e.Message); }
+            r.Say(true, OnPlace[0]); r.Say(pack.ManifestSha is Pack.Pinned or Pack.PinnedStarter, OnPlace[1], pack.ManifestSha[..12]); try { pack.Verify(); sound = true; r.Say(true, OnPlace[2]); } catch (InvalidDataException e) { r.Say(false, OnPlace[2], e.Message); }
         });
         using (pack) { if (sound) { Ground? ground = null; r.Part(1, "place", () => ground = Relief(r, pack!)); r.Part(2, "ground", () => Standing(r, ground!, Falls.Middle(MemoryMarshal.Cast<byte, System.Numerics.Vector4>(pack!.Read("eaux.f32"))))); } else Skip("the pack is not sound: nothing in it is believed", 3); return pack?.ManifestSha; }
     }

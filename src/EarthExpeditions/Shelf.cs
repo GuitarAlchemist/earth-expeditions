@@ -66,7 +66,7 @@ internal sealed class Shelf
     public Price Cost(PackManifest m, string id, Group g, PackFolders? along = null)
     {
         long there = Used(), kept = Read() is { } s ? Size(Folder(s.Now)) : 0, whole = m.BytesOf(g), already = Directory.Exists(Folder(new(id, g.Name))) ? Size(Folder(new(id, g.Name))) : 0;
-        return new(Packs(m, g).Where(p => along?.Has(p) != true).Sum(p => p.Bytes), whole, there + whole - already, (Read()?.Now == new Kept(id, g.Name) ? 0 : kept) + whole);
+        return new(already >= whole ? 0 : Packs(m, g).Where(p => along?.Has(p) != true).Sum(p => p.Bytes), whole, there + whole - already, (Read()?.Now == new Kept(id, g.Name) ? 0 : kept) + whole);
     }
 
     /// <summary>Lays a place out beside the one shown, checks it, then shows it. True when something changed.</summary>
