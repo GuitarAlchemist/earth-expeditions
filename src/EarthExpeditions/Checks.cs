@@ -11,7 +11,7 @@ internal static class Checks
 {
     public static void Run(Report r)
     {
-        r.Part(2, "hours", () => Hours(r)); r.Part(2, "whole", () => AllOrNothing(r)); r.Part(1, "water", () => Water(r)); r.Part(2, "sky", () => Sky(r)); r.Part(2, "camera", () => Camera(r)); r.Part(2, "seasons", () => Seasons(r)); r.Part(2, "light", () => Light(r));
+        r.Part(2, "hours", () => Hours(r)); r.Part(2, "whole", () => AllOrNothing(r)); r.Part(1, "water", () => Water(r)); r.Part(2, "telescope", () => Glass(r)); r.Part(2, "sky", () => Sky(r)); r.Part(2, "camera", () => Camera(r)); r.Part(2, "seasons", () => Seasons(r)); r.Part(2, "light", () => Light(r));
         var room = Directory.CreateTempSubdirectory("earth-check-"); try { r.Part(1, "pack", () => Packs(r, room)); r.Part(2, "views", () => Views(r, room)); r.Part(3, "png", () => Pictures(r, room)); } finally { room.Delete(true); }
         r.Part(5, "logo-time", () => LogoTime(r));
     }
@@ -112,6 +112,18 @@ internal static class Checks
         var moved = At("moved"); File.Move(At("hauteur.r32f"), moved); File.CreateSymbolicLink(At("hauteur.r32f"), moved); r.Refused(() => Open(), links[0]); File.Delete(At("hauteur.r32f")); File.Move(moved, At("hauteur.r32f"));
     }
 
+    private static void Glass(Report r)
+    {
+        var relief = Plain(); for (int y = 0; y < Ground.Side; y++) for (int x = 3500; x < Ground.Side; x++) relief.Near[y * Ground.Side + x] = 2500; // a wall 1 km to the east of the middle
+        var start = new View { Az = 90, El = 3, Fov = 62, Roulis = 1.5f, X = 0.1f, Y = -7.3f }.On(relief); const float wide = 16f / 9; var s = new Scope(); View Settle(View v, int frames = 200) { for (int i = 0; i < frames; i++) v = s.Look(v, 1 / 60f, relief, wide); return v; }
+        r.Say(Math.Abs(Scope.Field(62, 10) - 6.876) < 0.01 && Scope.Field(62, 1) is > 61.999f and < 62.001f, "a power of 10 divides the tangent of the half field by 10", $"{Scope.Field(62, 10):0.000} degrees"); r.Say(MathF.Abs((start with { Lunette = 8 }).Focal(1600, 900).X / start.Focal(1600, 900).X - 8) < 1e-4f, "the picture is enlarged by exactly the power");
+        var seen = Scope.Range(relief, start with { El = 0 }); r.Say(seen.Hit && Math.Abs(seen.Metres - 999.4) < 1.5 && seen.Pitch == 1, "the distance to a wall 1 km away", $"{seen.Metres:0.0} m"); r.Say(!Scope.Range(relief, start with { El = 80 }).Hit, "no distance is given in the sky");
+        s.Open(start); var first = s.Look(start, 0, relief, wide); r.Say(first == start with { Lunette = 1 }, "opening the telescope changes nothing at first"); var mid = s.Look(first, 1 / 60f, relief, wide); var there = Settle(first); r.Say(mid.Lunette > 1 && mid.Lunette < there.Lunette && there.Eye == start.Eye, "the power grows little by little and the eye does not move");
+        float limit = Scope.Useful(62, wide, Scope.Range(relief, start)); r.Say(MathF.Abs(there.Lunette - MathF.Min(limit, Scope.First)) < 0.01f && limit is > 6 and < 7.5f, "the telescope stops where the picture is a hundred measured points tall", $"x {there.Lunette:0.00} at 1 km"); for (int i = 0; i < 50; i++) s.Turn(5); there = Settle(there); r.Say(MathF.Abs(there.Lunette - limit) < 0.01f, "the wheel does not go past the useful limit");
+        s.Past(); s.Turn(64); there = Settle(there, 600); r.Say(there.Lunette == Scope.Most, "past the limit, on purpose, the power stops at 1000"); var a = s.Aim(there, 100, 0); r.Say(MathF.Abs(a.Az - there.Az) is > 0.0005f and < 0.1f, "at 1000 the aim moves a thousand times finer", $"{MathF.Abs(a.Az - there.Az):0.0000} degree for 100 pixels"); r.Say(s.Aim(there, float.NaN, 0) == there && s.Aim(there, 0, 1e9f).El == 89, "an aim that is no number is ignored, and the zenith is a stop");
+        s.Turn(-64); r.Say(s.Wanted == Scope.Least && s.AtLeast, "the wheel stops at the lowest power, 2"); var later = a with { When = Season.Ready[0].When, Clarte = 1 }; var back = s.Close(later); r.Say(back == start with { When = later.When, Clarte = 1 } && !s.Active, "closing gives back the same place, aim and field, to the last bit, and keeps the hour"); r.Say(s.Look(back, 1, relief, wide) == back && s.Aim(back, 50, 50) == back, "a closed telescope does nothing"); s.Open(back); r.Say(!s.Beyond && s.Wanted == Scope.First, "opened again, it starts afresh, within the limit");
+    }
+
     private static void Water(Report r)
     {
         System.Numerics.Vector4[] Good() => [new(1, 2, 1, .25f), new(-9, -9, 9, 9), new(7, 1, 3, 1), new(4, 2, 1, .5f), new(0, 0, 50, 1), new(1, 0, 0, 1), new(1, 0, 0, 1), new(0, 0, 50, 0), new(0, 0, 40, 0), new(0, 0, 0, 1)]; bool With(int k, System.Numerics.Vector4 v) { var e = Good(); e[k] = v; return Falls.Sound(e); }
@@ -123,7 +135,7 @@ internal static class Checks
         foreach (var n in new[] { "../a", "a/b", @"a\b", "/a", "C:a", "", ".", "..", "nul", "COM1", "a.png", "été", "-a", new string('a', 65) }) r.Refused(() => View.CheckName(n), $"view name \"{(n.Length > 20 ? n[..20] + "…" : n)}\"");
         var file = Path.Combine(room.FullName, "views.json"); View[] Load(string json) { File.WriteAllText(file, json); return View.Load(file); }
         r.Say(Load("""[{"nom":"ete","date":"2026-07-05T13:45"}]""")[0].When.Utc.Hour == 11, "a view file is read"); r.Refused(() => Load("""[{"nom":"a"},{"nom":"A"}]"""), "two views with one name"); r.Refused(() => Load("""[{"nom":"a","fov":0}]"""), "a view with no width"); r.Refused(() => Load("""[{"nom":"a","date":"2026-03-29T02:30"}]"""), "a view at an hour that does not exist"); r.Refused(() => Load("[]"), "no view");
-        foreach (var (bad, what) in new[] { ("\"z\":1e30", "a view at a height of 1e30"), ("\"briques\":[10]", "a brick at 10"), ("\"briques\":[-1]", "a brick below 0"), ("\"briques\":null", "bricks that are null"), ("\"date\":null", "a date that is null"), ("\"date\":\"\"", "an empty date"), ("\"el\":91", "a look past the zenith"), ("\"x\":5000", "a view off the map"), ("\"fov\":60,\"fov\":30", "a field given twice"), ("\"exposition\":1e9", "an exposure of 1e9") }) r.Refused(() => Load("[{\"nom\":\"a\"," + bad + "}]"), what);
+        foreach (var (bad, what) in new[] { ("\"z\":1e30", "a view at a height of 1e30"), ("\"briques\":[10]", "a brick at 10"), ("\"briques\":[-1]", "a brick below 0"), ("\"briques\":null", "bricks that are null"), ("\"date\":null", "a date that is null"), ("\"date\":\"\"", "an empty date"), ("\"el\":91", "a look past the zenith"), ("\"x\":5000", "a view off the map"), ("\"fov\":60,\"fov\":30", "a field given twice"), ("\"exposition\":1e9", "an exposure of 1e9"), ("\"lunette\":1001", "a telescope past 1000"), ("\"lunette\":0.5", "a telescope below 1") }) r.Refused(() => Load("[{\"nom\":\"a\"," + bad + "}]"), what);
         r.Refused(() => View.LocalPath(@"\\server\share"), "a network share"); r.Refused(() => View.LocalPath("//server/share"), "a network share, other slashes");
         var out1 = Path.Combine(room.FullName, "out"); View.CaptureFolder(out1, ["ete"]); File.WriteAllText(Path.Combine(out1, "ete.png"), "mine"); r.Refused(() => View.CaptureFolder(out1, ["ete"]), "a picture already there");
     }

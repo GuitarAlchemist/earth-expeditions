@@ -33,6 +33,8 @@ internal sealed record View
     /// <summary>A share from 0 to 1 per brick; missing ones are on.</summary>
     public float[] Briques { get; init; } = [];
     public bool Mots { get; init; }
+    /// <summary>Power of the telescope for this picture; 0: no telescope. In a view file it may go past the useful limit, and the words say so.</summary>
+    public float Lunette { get; init; }
     private const long FileLimit = 1 << 20; private const int Most = 256;
 
     /// <summary>Views from a file: plain names that can only become files of the capture folder, and numbers that are numbers.</summary>
@@ -43,8 +45,8 @@ internal sealed record View
         foreach (var v in views)
         {
             if (v is null) throw new InvalidDataException($"{path}: an empty view"); CheckName(v.Nom); if (!names.Add(v.Nom)) throw new InvalidDataException($"Two views are named {v.Nom}");
-            float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, v.TachePixels, v.Degage, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
-            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Z is < -500 or > 9000 || v.Oeil is < 0 or > 3000 || MathF.Abs(v.Az) > 720 || MathF.Abs(v.El) > 90 || MathF.Abs(v.Roulis) > 180 || v.Exposition is < 0 or > 10_000 || MathF.Abs(v.Clarte) > 10 || v.Temps is < 0 or > 1e6f || MathF.Abs(v.Essai) > 100 || v.Degage is < 0 or > 200 || v.Briques.Any(b => b is < 0 or > 1) || v.Fov is < 1 or > 150 || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 12) throw new InvalidDataException($"{v.Nom}: a value is out of range");
+            float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, v.TachePixels, v.Degage, v.Lunette, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
+            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Z is < -500 or > 9000 || v.Oeil is < 0 or > 3000 || MathF.Abs(v.Az) > 720 || MathF.Abs(v.El) > 90 || MathF.Abs(v.Roulis) > 180 || v.Exposition is < 0 or > 10_000 || MathF.Abs(v.Clarte) > 10 || v.Temps is < 0 or > 1e6f || MathF.Abs(v.Essai) > 100 || v.Degage is < 0 or > 200 || v.Briques.Any(b => b is < 0 or > 1) || v.Fov is < 1 or > 150 || v.Lunette is not (0 or (>= 1 and <= Scope.Most)) || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 12) throw new InvalidDataException($"{v.Nom}: a value is out of range");
         }
         return views;
     }
@@ -78,7 +80,7 @@ internal sealed record View
     /// <summary>On the ground, at the height of its eye, unless it gives a height of its own.</summary>
     public View On(Ground ground) => this with { Z = Z != 0 ? MathF.Max(Z, ground.Height(X, Y) + 0.3f) : ground.Height(X, Y) + Oeil };
     /// <summary>What turns sideways and upward over forward into half pictures. Fov is the whole width.</summary>
-    public (float X, float Y) Focal(int width, int height) { float x = 1f / MathF.Tan(Fov * MathF.PI / 360f); return (x, x * width / height); }
+    public (float X, float Y) Focal(int width, int height) { float x = MathF.Max(Lunette, 1) / MathF.Tan(Fov * MathF.PI / 360f); return (x, x * width / height); }
     public Vector3 Eye => new(X, Y, Z);
     public (Vector3 Right, Vector3 Up, Vector3 Ahead) Axes()
     {

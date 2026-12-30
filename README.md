@@ -41,6 +41,7 @@ Les vues d'un fichier `--views` portent une heure légale française : `2026-07-
 | W A S D Q E, flèches | voler, regarder ; Maj pour aller vite |
 | + et - | l'heure ; Page haut et bas : le mois ; N : les quatre moments |
 | Tab, B, T, H, R | vue suivante, briques, textes, aide, relire les shaders |
+| O ou molette | la lunette : molette pour grossir, bouton droit ou flèches pour viser, Échap pour revenir exactement au point de départ. Le grossissement s'arrête quand l'image ne couvre plus que 100 points mesurés de haut ; L passe outre |
 | F1 | crédits |
 
 `tools/gavarnie` contient les programmes qui préparent les cartes du lieu.

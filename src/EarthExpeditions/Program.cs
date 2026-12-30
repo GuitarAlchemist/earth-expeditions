@@ -51,14 +51,14 @@ try
         if (!Splash.Show(window, gpu, words, hidden: capture is not null && Splash.MayHide)) return 0;
         using var scene = new Scene(gpu, files!); Console.WriteLine($"GPU {gpu.Name}, {(int)gpu.Samples} samples; {scene.MapBytes / 1048576} MB of maps");
         View Stand(View v) => v.On(scene.Ground);
-        bool Draw(View v, string? file, bool help) { words.Clear(); if (v.Mots) Screens.Status(words, gpu.Size, v, scene.Light, help); return gpu.Ready() && gpu.Draw((cb, slot) => scene.Draw(cb, slot, v), (cb, slot) => { scene.Develop(cb, slot, 1); words.Draw(cb, slot); }, file); }
+        bool Draw(View v, string? file, bool help, bool live) { words.Clear(); if (v.Lunette > 0) { var seen = Scope.Range(scene.Ground, v); Screens.Glass(words, gpu.Size, v, seen.Hit ? Scope.Useful(v.Fov, (float)gpu.Size.Width / gpu.Size.Height, seen) : Scope.Most, seen, live); } if (v.Mots) Screens.Status(words, gpu.Size, v, scene.Light, help); return gpu.Ready() && gpu.Draw((cb, slot) => scene.Draw(cb, slot, v), (cb, slot) => { scene.Develop(cb, slot, 1); words.Draw(cb, slot); }, file); }
         if (capture is not null)
         {
             (Moment, float)? lit = null;
             foreach (var raw in views)
             {
                 var v = Stand(raw); var clock = Stopwatch.StartNew(); if (lit != (v.When, v.Trouble)) { scene.Set(Lighting.Make(scene.Ground, v.When, v.Trouble, 1)); lit = (v.When, v.Trouble); }
-                bool done = false; for (int k = 0; k < 3 && !done; k++) { Glfw.PollEvents(); done = Draw(v, Path.Combine(capture, v.Nom + ".png"), false); }
+                bool done = false; for (int k = 0; k < 3 && !done; k++) { Glfw.PollEvents(); done = Draw(v, Path.Combine(capture, v.Nom + ".png"), false, false); }
                 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"VIEW {v.Nom}: {(done ? "saved" : "FAILED")} {gpu.Size}; sun {scene.Light.SunHeight:0.0} deg; light {scene.Light.Milliseconds:0} ms; exposure {scene.Exposure:0.0}; {scene.Triangles} triangles, {scene.Spots} spots, {scene.Draws} draws; {clock.ElapsedMilliseconds} ms in all")); if (!done) return 1;
             }
             return 0;

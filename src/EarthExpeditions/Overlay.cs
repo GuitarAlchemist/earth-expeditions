@@ -54,6 +54,9 @@ internal sealed unsafe class Overlay : IDisposable
     public void Clear() => list.Clear();
     private void Add(float x, float y, float w, float h, Vector4 corners, Vector4 tint, float kind) { if (list.Count / 4 >= Most) return; list.Add(new(x, y, w, h)); list.Add(corners); list.Add(tint); list.Add(new(kind, 0, 0, 0)); }
     public void Panel(float x, float y, float w, float h, float alpha) => Add(x, y, w, h, default, new(0.004f, 0.006f, 0.009f, alpha), 2);
+    public void Mark(float x, float y, float w, float h, Vector3 tint, float alpha) => Add(x, y, w, h, default, new(tint, alpha), 2);
+    /// <summary>The tube of the telescope: dark all around a round, clear opening.</summary>
+    public void Tube(float w, float h) => Add(0, 0, w, h, new(-w / h, -1, w / h, 1), new(0.006f, 0.007f, 0.008f, 1), 3);
     /// <summary>The official logo, as it is in the file: only its size and its fading in and out change.</summary>
     public void Logo(float centreX, float centreY, float width, float alpha) => Add(centreX - width / 2, centreY - width / logoRatio / 2, width, width / logoRatio, new(0, 0, 1, 1), new(1, 1, 1, alpha), 1);
     public float Measure(string text, float size) { float w = 0; foreach (var c in text) w += (glyphs.GetValueOrDefault(c.ToString()) ?? glyphs["?"])[3]; return w * size / height; }
