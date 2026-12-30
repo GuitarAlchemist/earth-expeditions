@@ -11,7 +11,7 @@ internal sealed class Pack : IDisposable
 {
     public const int Format = 1, ManifestLimit = 64 * 1024; public const long Budget = 1L << 30;
     /// <summary>SHA-256 of the manifest this version was tried with. Another manifest is refused unless the visitor asks for it by --unpinned-pack.</summary>
-    public const string Pinned = "9ea21d42bb1a68cdf8fbb914116c4780f634cdc1a8ca071de6b83088acb1307e";
+    public const string Pinned = "a2184b51f817bf022f9e367aba8d02480904782147a09ffdad3d4616fc6fb5e2";
 
     /// <summary>The one place this version shows, and the frame its numbers are in. Another place, or the same in another frame, would be drawn wrongly.</summary>
     public const string Place = "Cirque de Gavarnie", Frame = "Lambert-93, altitudes NGF-IGN69 en France, EGM2008 hors de France ; centre 452500, 6182500";
@@ -25,7 +25,7 @@ internal sealed class Pack : IDisposable
     /// <summary>What the app knows how to read: name, side, bytes per point, whether its reductions follow, whether it is a survey or made from one.</summary>
     public static readonly (string Name, int Side, int Bytes, bool Reduced, string Origin)[] Known =
     [
-        ("hauteur.r32f", 5001, 4, false, "survey"), ("loin.r32f", 2001, 4, false, "survey"), ("masque-a.rgba8", 5001, 4, false, "derived"), ("masque-b.rgba8", 5001, 4, false, "derived"),
+        ("hauteur.r32f", 5001, 4, false, "survey"), ("loin.r32f", 2001, 4, false, "derived"), ("masque-a.rgba8", 5001, 4, false, "derived"), ("masque-b.rgba8", 5001, 4, false, "derived"),
         ("detail.rgba8", 5001, 4, false, "derived"), ("loin-masque.rgba8", 1001, 4, false, "derived"), ("ciel-vu.rgba16f", 1001, 8, false, "derived"), ("canopee.r8", 2501, 1, false, "derived"),
     ];
 

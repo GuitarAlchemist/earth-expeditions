@@ -28,6 +28,9 @@ k = (prof < 4.5) | (bord & (prof < 14)); x, y, z, h, prof, i, j = (v[k] for v in
 # près du sol, un point sur sol nu ou en pente raide est plus souvent une pierre qu'un buisson
 nz = 1 / np.sqrt(1 + ((H[j, np.minimum(i + 3, N - 1)] - H[j, np.maximum(i - 3, 0)]) / 6) ** 2 + ((H[np.maximum(j - 3, 0), i] - H[np.minimum(j + 3, N - 1), i]) / 6) ** 2); ek = K[np.clip(((2500 - y) / 2 + .5).astype(int), 0, 2500), np.clip(((x + 2500) / 2 + .5).astype(int), 0, 2500)]
 k = ~((h < 3) & ((nz < .74) | np.isin(ek, (0, 1, 6, 7)) | (z > 2150))) & ~((h < 1.0) & (ek == 2)); x, y, z, h, prof, i, j = (v[k] for v in (x, y, z, h, prof, i, j))
+# un point haut sur une paroi, là où la carte ne voit que de la roche, est une vire ou un surplomb plus souvent qu'un arbre ; et rien ne pousse si haut
+A, B = (np.fromfile(f'{O}/masque-{c}.rgba8', 'u1', count=N * N * 4).reshape(N, N, 4) for c in 'ab'); jj, ii = (np.round(np.round(v / 5000 * 65535) / 65535 * 5000).astype(int) for v in (2500 - y, x + 2500))
+nu = (A[jj, ii, 0] > 127) & (A[jj, ii, 1] == 0) & (A[jj, ii, 2] == 0) & (B[jj, ii, 3] == 0); k = ~nu & (z - h < 2300); print(int((~k).sum()), 'points retirés, sur roche nue ou au-dessus de 2300 m'); x, y, z, h, prof, i, j = (v[k] for v in (x, y, z, h, prof, i, j))
 c = np.floor(np.stack([x + 2500, y + 2500, z - 1300], 1) / M).astype('i8'); q = np.unique(c[:, 0] * 10**8 + c[:, 1] * 10**4 + c[:, 2], return_index=True)[1]; x, y, z, h, prof, i, j = (v[q] for v in (x, y, z, h, prof, i, j)); n = len(x); print(n, f'à la maille de {M} m,', round(n * 12 / 1e6, 1), 'Mo')
 nx, ny = -gx[j, i], gy[j, i]; cote = np.clip(prof / 5, 0, 1); l = np.hypot(nx, ny) + 1e-3; w = np.clip(l, 0, 2.2) / l * (1 + 1.5 * cote); nx, ny = nx * w, ny * w; l = np.sqrt(nx * nx + ny * ny + 1); nx, ny = nx / l, ny / l
 # espèce : la case CoSIA, sinon la plus présente autour

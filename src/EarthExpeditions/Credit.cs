@@ -6,7 +6,7 @@ internal static class Credit
     public static readonly string[] Lines =
     [
         "Earth Expeditions, essai : Cirque de Gavarnie", "",
-        "Relief, photo aérienne et occupation du sol : IGN, LiDAR HD, BD ORTHO, CoSIA, Licence Ouverte 2.0",
+        "Relief, photo aérienne et occupation du sol : IGN, LiDAR HD (vols de 2021), BD ORTHO (lue en 2026), CoSIA (2021-2023), Licence Ouverte 2.0",
         "Relief hors de France : produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018",
         "provided under COPERNICUS by the European Union and ESA; all rights reserved",
         "Couleurs du 24 juin 2023 : contient des données Copernicus Sentinel modifiées", "",

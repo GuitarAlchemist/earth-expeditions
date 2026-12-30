@@ -73,14 +73,14 @@ internal sealed record View
     /// <summary>Where the app starts.</summary>
     public static readonly View First = new() { Nom = "bellevue", X = 720, Y = 2060, Az = 178.7f, El = 8, Fov = 62, Mots = true };
     /// <summary>On the ground, at the height of its eye, unless it gives a height of its own.</summary>
-    public View On(Ground ground) => this with { Z = Z != 0 ? Z : ground.Height(X, Y) + Oeil };
+    public View On(Ground ground) => this with { Z = Z != 0 ? MathF.Max(Z, ground.Height(X, Y) + 0.3f) : ground.Height(X, Y) + Oeil };
     /// <summary>What turns sideways and upward over forward into half pictures. Fov is the whole width.</summary>
     public (float X, float Y) Focal(int width, int height) { float x = 1f / MathF.Tan(Fov * MathF.PI / 360f); return (x, x * width / height); }
     public Vector3 Eye => new(X, Y, Z);
     public (Vector3 Right, Vector3 Up, Vector3 Ahead) Axes()
     {
         const float r = MathF.PI / 180; float a = Az * r, e = El * r, t = Roulis * r;
-        var ahead = new Vector3(MathF.Cos(e) * MathF.Sin(a), MathF.Cos(e) * MathF.Cos(a), MathF.Sin(e)); var right = Vector3.Normalize(Vector3.Cross(ahead, Vector3.UnitZ)); var up = Vector3.Cross(right, ahead);
+        var ahead = new Vector3(MathF.Cos(e) * MathF.Sin(a), MathF.Cos(e) * MathF.Cos(a), MathF.Sin(e)); var right = new Vector3(MathF.Cos(a), -MathF.Sin(a), 0); var up = Vector3.Cross(right, ahead);
         return (right * MathF.Cos(t) + up * MathF.Sin(t), up * MathF.Cos(t) - right * MathF.Sin(t), ahead);
     }
 }
