@@ -1,167 +1,209 @@
 {
-  "made": "b9e5811",
+  "made": "113f0dc",
   "renderer": "software (Mesa lavapipe), 4 samples per pixel: no graphics card",
-  "packManifestSha256": "9cb6888848ef1c07876aceb0ed38a5f7011045f8924664b4246ec3e6ed4bdc71",
-  "view": { "nom": "saisons", "x": -281, "y": 1824, "az": 160, "el": 6, "fov": 62 },
+  "packManifestSha256": "565aff745a1b5eeeba9a3a97932fbc79a51994a4909aa3938cd306f9c589fde0",
+  "view": {
+    "nom": "saisons",
+    "x": -281,
+    "y": 1824,
+    "az": 160,
+    "el": 6,
+    "fov": 62
+  },
   "width": 1400,
   "height": 933,
-  "chosen": { "whole": 0.97, "region": 0.93, "colour": 4, "why": "Chosen, not derived. On these pictures, one snow region redrawn between two versions fell to 0.55-0.84 while the whole stayed at 0.98 in summer; a shift of one pixel gives 0.71; noise of 2 levels of 255 gives 0.99, and 0.96 in the sky. A picture 5 % darker keeps 0.998 and moves mean colours by 3 to 10." },
+  "chosen": {
+    "whole": 0.97,
+    "region": 0.93,
+    "colour": 4,
+    "why": "Chosen, not derived. On these pictures, one snow region redrawn between two versions fell to 0.55-0.84 while the whole stayed at 0.98 in summer; a shift of one pixel gives 0.71; noise of 2 levels of 255 gives 0.99, and 0.96 in the sky. A picture 5 % darker keeps 0.998 and moves mean colours by 3 to 10."
+  },
   "regions": {
-    "cliffs": [270, 385, 630, 560],
-    "snow": [560, 215, 900, 320],
-    "vegetation": [935, 395, 1265, 505],
-    "sky": [420, 10, 1000, 140],
-    "meadow": [100, 850, 1300, 930],
-    "waterfall": [515, 385, 565, 580]
+    "cliffs": [
+      270,
+      385,
+      630,
+      560
+    ],
+    "snow": [
+      560,
+      215,
+      900,
+      320
+    ],
+    "vegetation": [
+      935,
+      395,
+      1265,
+      505
+    ],
+    "sky": [
+      420,
+      10,
+      1000,
+      140
+    ],
+    "meadow": [
+      100,
+      850,
+      1300,
+      930
+    ],
+    "waterfall": [
+      515,
+      385,
+      565,
+      580
+    ]
   },
   "seasons": [
-  {
-    "name": "ete",
-    "date": "2026-07-05T13:45",
-    "sha256": "77de8bbeb5b90a5545ce6691f08853fc8ea099582b7fa844b8073cd83996c175",
-    "colours": {
-      "cliffs": [
-        70.6,
-        80.6,
-        103
-      ],
-      "snow": [
-        117.4,
-        132.1,
-        157.4
-      ],
-      "vegetation": [
-        51.8,
-        62.4,
-        49.8
-      ],
-      "sky": [
-        97.2,
-        154.9,
-        207
-      ],
-      "meadow": [
-        97.3,
-        112.8,
-        48.4
-      ],
-      "waterfall": [
-        56.6,
-        69.4,
-        97.6
-      ]
+    {
+      "name": "ete",
+      "date": "2026-07-05T13:45",
+      "sha256": "8f4795b22ce85172645bc012b8230f720460a7b2ddf803a605816a0daf9a8237",
+      "colours": {
+        "cliffs": [
+          92.8,
+          101.1,
+          117.6
+        ],
+        "snow": [
+          134.9,
+          148,
+          168.1
+        ],
+        "vegetation": [
+          63.8,
+          76.8,
+          59.2
+        ],
+        "sky": [
+          108.4,
+          167.9,
+          228.4
+        ],
+        "meadow": [
+          106.9,
+          123.9,
+          56.3
+        ],
+        "waterfall": [
+          80.6,
+          92.2,
+          113.6
+        ]
+      }
+    },
+    {
+      "name": "automne",
+      "date": "2026-10-18T16:45",
+      "sha256": "bdc942ac325b21d56050bcb7bb6a7d48614f55c55600e9a5d74a5cc749230e1a",
+      "colours": {
+        "cliffs": [
+          52.6,
+          69.1,
+          94.8
+        ],
+        "snow": [
+          96.5,
+          121.4,
+          153.5
+        ],
+        "vegetation": [
+          24,
+          32.7,
+          42.3
+        ],
+        "sky": [
+          147.7,
+          195.2,
+          228.3
+        ],
+        "meadow": [
+          155.1,
+          135.7,
+          82.9
+        ],
+        "waterfall": [
+          45.1,
+          63.4,
+          91.7
+        ]
+      }
+    },
+    {
+      "name": "hiver",
+      "date": "2026-01-28T09:45",
+      "sha256": "e82257c55fdf1c4eb792a83c079ed60331feea59353d915fa5abe4c79d4a6e8f",
+      "colours": {
+        "cliffs": [
+          63.1,
+          84,
+          107.9
+        ],
+        "snow": [
+          116.4,
+          133.6,
+          152.6
+        ],
+        "vegetation": [
+          71.6,
+          91.7,
+          110.6
+        ],
+        "sky": [
+          192.6,
+          216.9,
+          232
+        ],
+        "meadow": [
+          128.9,
+          167.9,
+          207
+        ],
+        "waterfall": [
+          58.9,
+          79.3,
+          103.3
+        ]
+      }
+    },
+    {
+      "name": "printemps",
+      "date": "2026-05-12T07:00",
+      "sha256": "052debe5ea93206c2e499e13c64cd94514b978fc55eed56148039d644f355ce2",
+      "colours": {
+        "cliffs": [
+          72.4,
+          86.3,
+          103.4
+        ],
+        "snow": [
+          128.6,
+          140.4,
+          153.6
+        ],
+        "vegetation": [
+          27.1,
+          32.6,
+          33.6
+        ],
+        "sky": [
+          190.5,
+          212.6,
+          227.3
+        ],
+        "meadow": [
+          25.4,
+          32.6,
+          21.6
+        ],
+        "waterfall": [
+          67.8,
+          81.7,
+          99.2
+        ]
+      }
     }
-  },
-  {
-    "name": "automne",
-    "date": "2026-10-18T16:45",
-    "sha256": "febaf86f4bf559af19d9be6c6d56c27944a4088e39f1bdcfb59e92d083cbe22d",
-    "colours": {
-      "cliffs": [
-        34.4,
-        56.4,
-        95.6
-      ],
-      "snow": [
-        83.6,
-        116.8,
-        157.2
-      ],
-      "vegetation": [
-        9.4,
-        19.2,
-        34
-      ],
-      "sky": [
-        159.2,
-        204.9,
-        232.8
-      ],
-      "meadow": [
-        166.1,
-        145.5,
-        91.7
-      ],
-      "waterfall": [
-        26.7,
-        50.2,
-        92.2
-      ]
-    }
-  },
-  {
-    "name": "hiver",
-    "date": "2026-01-28T09:45",
-    "sha256": "a4d98560f619565de1e401279731e69b7d65249fd1683f99f0eb98962e1200ed",
-    "colours": {
-      "cliffs": [
-        73,
-        102.3,
-        136
-      ],
-      "snow": [
-        137.2,
-        158.2,
-        182
-      ],
-      "vegetation": [
-        77.8,
-        100,
-        120.6
-      ],
-      "sky": [
-        221.7,
-        236.8,
-        245.5
-      ],
-      "meadow": [
-        161.7,
-        198.4,
-        223.1
-      ],
-      "waterfall": [
-        66.7,
-        97.9,
-        133.7
-      ]
-    }
-  },
-  {
-    "name": "printemps",
-    "date": "2026-05-12T07:00",
-    "sha256": "e52a6679ec2dbf1e35a08deb2cac76ea9a20cd50d18e1f7cd10f3fc4c54b588b",
-    "colours": {
-      "cliffs": [
-        81.8,
-        101.1,
-        127.4
-      ],
-      "snow": [
-        151.5,
-        165.1,
-        181.6
-      ],
-      "vegetation": [
-        26.9,
-        34.1,
-        38.1
-      ],
-      "sky": [
-        221.1,
-        233.4,
-        242.4
-      ],
-      "meadow": [
-        24,
-        34.1,
-        23.3
-      ],
-      "waterfall": [
-        76,
-        96.1,
-        124
-      ]
-    }
-  }
-]
+  ]
 }
