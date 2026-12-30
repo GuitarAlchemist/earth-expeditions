@@ -26,6 +26,10 @@ internal sealed record View
     public float Temps { get; init; }
     public float Essai { get; init; }
     public float ErreurPixels { get; init; } = 0.7f;
+    /// <summary>Metres kept free of leaves around the eye.</summary>
+    public float Degage { get; init; } = 3;
+    /// <summary>Smallest useful width of a forest spot, in pixels.</summary>
+    public float TachePixels { get; init; } = 1.0f;
     /// <summary>A share from 0 to 1 per brick; missing ones are on.</summary>
     public float[] Briques { get; init; } = [];
     public bool Mots { get; init; }
@@ -39,8 +43,8 @@ internal sealed record View
         foreach (var v in views)
         {
             if (v is null) throw new InvalidDataException($"{path}: an empty view"); CheckName(v.Nom); if (!names.Add(v.Nom)) throw new InvalidDataException($"Two views are named {v.Nom}");
-            float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
-            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Fov is < 1 or > 150 || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.Briques.Length > 16) throw new InvalidDataException($"{v.Nom}: a value is out of range");
+            float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, v.TachePixels, v.Degage, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
+            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Fov is < 1 or > 150 || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 16) throw new InvalidDataException($"{v.Nom}: a value is out of range");
         }
         return views;
     }

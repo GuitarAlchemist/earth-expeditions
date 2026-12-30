@@ -8,10 +8,10 @@ Une visite de lieux terrestres à partir de relevés ouverts. Premier lieu : le 
 
 | | |
 |---|---|
-| **Mesuré** | Le relief : LiDAR HD de l'IGN à 1 m sur 91,5 % du carré de 5 km ; le reste, en Espagne, vient de Copernicus à 30 m, et la couture entre les deux n'est pas masquée. La place des arbres, de l'herbe, de l'eau et du sol nu. |
+| **Mesuré** | Le relief : LiDAR HD de l'IGN à 1 m sur 91,5 % du carré de 5 km ; le reste, en Espagne, vient de Copernicus à 30 m, et la couture entre les deux n'est pas masquée. La forêt : chaque tache de feuillage est un point laser, à sa place. La place de l'herbe, de l'eau et du sol nu. |
 | **Calculé** | Le soleil et la lune pour la date et l'heure, l'ombre des montagnes et des arbres, le ciel et l'air. |
 | **Lu sur une photo libre** | L'allure des bancs de calcaire, la teinte de la paroi. |
-| **Supposé** | La date de la neige, des feuilles et des eaux ; chaque banc fin, chaque pierre, chaque coulure. |
+| **Supposé** | La date de la neige, des feuilles et des eaux ; chaque banc fin, chaque pierre, chaque coulure, chaque brin d'herbe ; la taille des taches de feuillage. |
 
 Le relief n'est jamais modifié. Les couleurs de la photo aérienne n'entrent pas telles quelles : elles portent la saison, la neige et les ombres d'un seul jour.
 

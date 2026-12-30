@@ -19,6 +19,10 @@ The window, the Vulkan bindings and the shader compiler are the `Ahwoo.Brutal.*`
 
 Notices of the native parts, copied from the packages: [LICENSES/BRUTAL](LICENSES/BRUTAL). The logo itself is not in this repository, see [branding](src/EarthExpeditions/branding/README.md).
 
+## Asset packs
+
+`src/EarthExpeditions/AssetPacks` and `tools/asset-packs` come unchanged from planetary-expeditions, by the same author. They use the Zstandard of .NET 11, no package.
+
 ## Letters
 
 `src/EarthExpeditions/ui/letters.png` is drawn from DejaVu Sans ([licence](LICENSES/DejaVu.txt)) by `tools/letters.py`. No font file is included.
@@ -29,7 +33,7 @@ Every map of a place names its sources in its `pack.json`, and says whether it i
 
 | Data | Owner | Terms | Used for |
 |---|---|---|---|
-| LiDAR HD terrain and canopy, flights of August 2021; BD ORTHO; CoSIA 2021-2023 | IGN | Licence Ouverte 2.0 (Etalab): any use, naming the source and its date | Relief at 1 m, trees, ground kinds, fine colour grain |
+| LiDAR HD terrain, canopy and classed points, flights of August 2021; BD ORTHO; CoSIA 2021-2023 | IGN | Licence Ouverte 2.0 (Etalab): any use, naming the source and its date | Relief at 1 m, trees, ground kinds, fine colour grain |
 | Copernicus DEM GLO-30 | DLR e.V. and Airbus Defence and Space, provided under Copernicus by the European Union and ESA | COPDEM-30 licence: use, adaptation and redistribution with its notices, which bind those who receive it | Relief outside France, 8.5 % of the map |
 | Sentinel-2, 24 June 2023 | European Union, Copernicus | [Copernicus Sentinel licence](https://ads.atmosphere.copernicus.eu/licences/ec-sentinel): reproduction, distribution and adaptation; "Contains modified Copernicus Sentinel data 2023" | Where snow and plants stand |
 

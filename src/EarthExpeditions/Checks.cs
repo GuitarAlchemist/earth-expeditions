@@ -15,7 +15,7 @@ internal static class Checks
 
     public static int Run()
     {
-        bad = good = 0; Hours(); Sky(); foreach (var name in Shaders.All) try { Say(Shaders.Compile(name).Length > 0, $"shader {name}"); } catch (InvalidDataException e) { Say(false, e.Message); }
+        bad = good = 0; Hours(); Whole(); Sky(); foreach (var name in Shaders.All) try { Say(Shaders.Compile(name).Length > 0, $"shader {name}"); } catch (InvalidDataException e) { Say(false, e.Message); }
         var room = Directory.CreateTempSubdirectory("earth-check-"); try { Packs(room); Views(room); Logo(room); } finally { room.Delete(true); }
         Console.WriteLine(bad == 0 ? $"All {good} checks pass" : $"{bad} of {bad + good} failed"); return bad == 0 ? 0 : 1;
     }
@@ -30,6 +30,11 @@ internal static class Checks
         var step = Moment.Parse("2026-03-29T01:30").AddHours(1); Say(step.Local == new DateTime(2026, 3, 29, 3, 30, 0), "an hour later crosses the change"); Say(Moment.Parse("2026-02-28T02:30").AddMonths(1).Local.Month == 3 && Moment.Parse("2026-09-25T02:30").AddMonths(1).Offset == 2, "a month later never fails");
     }
 
+    private static void Whole()
+    {
+        int alive = 0; int Make(int i) { if (i == 3) throw new InvalidOperationException("no room"); alive++; return i; } bool passed = false; try { Scene.AllOrNone<int>([() => Make(1), () => Make(2), () => Make(3), () => Make(4)], _ => alive--); } catch (InvalidOperationException) { passed = true; } Say(passed && alive == 0, "a failure halfway gives everything back and is told"); Say(Scene.AllOrNone<int>([() => Make(1), () => Make(2)], _ => alive--).Length == 2 && alive == 2, "with no failure everything stays");
+    }
+
     private static void Sky()
     {
         double Highest(int m, int d) { double top = -90; var from = Moment.FromUtc(new(2026, m, d)); for (int i = 0; i < 24 * 12; i++) top = Math.Max(top, from.AddHours(i / 12.0).Sun().Height); return top; }
@@ -42,7 +47,7 @@ internal static class Checks
     private static void Packs(DirectoryInfo room)
     {
         string dir = room.CreateSubdirectory("pack").FullName, manifest = Path.Combine(dir, "pack.json"); const string any = "0000000000000000000000000000000000000000000000000000000000000000";
-        Pack.Manifest Good() => new(1, "test", "test", [.. Pack.Known.Select(k => new Pack.Item(k.Name, Pack.Expected(k), any, k.Origin, ["s"]))], new() { ["s"] = "a source" });
+        Pack.Manifest Good() => new(1, "test", "test", [.. Pack.Known.Select(k => new Pack.Item(k.Name, Pack.Expected(k), any, k.Origin, ["s"])), .. Pack.Lists.Select(k => new Pack.Item(k.Name, k.Bytes, any, k.Origin, ["s"]))], new() { ["s"] = "a source" });
         void Write(object m) => File.WriteAllText(manifest, JsonSerializer.Serialize(m)); Pack.Manifest With(int i, Func<Pack.Item, Pack.Item> change) { var m = Good(); m.Files[i] = change(m.Files[i]); return m; }
         Refused(() => Pack.Open(Path.Combine(dir, "none"), false), "a folder that is not there"); Refused(() => Pack.Open(dir, false), "a pack with no manifest");
         Write(Good()); Refused(() => Pack.Open(dir, true), "a manifest that is not the pinned one"); var pack = Pack.Open(dir, false); Say(true, "a sound manifest opens"); Refused(() => pack.Read("loin.r32f"), "a listed file that is missing");

@@ -13,7 +13,7 @@ vec4 pierres(vec2 p, float e, int g, out float ton)   // normale xy, creux, bord
 }
 void briqueEboulis(vec3 p, float d, float part, inout vec3 n, inout vec3 a, inout float ciel)
 {
-    part *= EBOULIS; if (part < 0.01) return; float px = max(d * C.oeil.w, 0.004);
+    part *= EBOULIS * smoothstep(0.62, 0.74, n.z); if (part < 0.01) return; float px = max(d * C.oeil.w, 0.004);
     const float E[4] = float[4](2.6, 0.85, 0.28, 0.09); float pente = 1.0 - n.z, grossier = smoothstep(-0.3, 0.4, motif(p + 17.0, 70.0, px, 3)), ton = 0.0, creux = 0.0; vec2 m = vec2(0.0);
     for (int i = 0; i < 4; i++)
     {

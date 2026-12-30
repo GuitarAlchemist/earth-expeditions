@@ -25,7 +25,7 @@ float coulures(vec3 p, vec3 large, float px)
     {
         float chute = i == 0 ? 9.0 : i == 1 ? 24.0 : 52.0; vec2 q = p.xy + amont * (chute * par + 2.0); vec2 m = textureLod(tNormale, uvPres(q), 1.5).rg; float vire = smoothstep(0.55, 0.85, sqrt(max(1.0 - dot(m, m), 0.0)));
         // chaque coulure a sa source et sa longueur
-        float k = floor(x / (5.0 * la)), l = 12.0 + 70.0 * pow(hasard(ivec3(int(k), i, 3)), 2.5); r = max(r, vire * (1.0 - smoothstep(0.4, 1.0, chute / l)) * step(0.55, hasard(ivec3(int(k), i, 9))));
+        float k = floor((x + 3.0 * bruit(vec3(p.z * 0.03, x * 0.05, 8.0))) / (3.1 * la)), l = 12.0 + 70.0 * pow(hasard(ivec3(int(k), i, 3)), 2.5); r = max(r, vire * (1.0 - smoothstep(0.4, 1.0, chute / l)) * step(0.72, hasard(ivec3(int(k), i, 9))) * (0.35 + 0.65 * hasard(ivec3(int(k), i, 15))));
     }
     float f = motif(vec3(x + 0.35 * bruit(vec3(p.z * 0.11, x * 0.2, 1.0)), p.z * 0.03, 2.0), 1.9, px, 3); return r * smoothstep(-0.05, 0.40, f) * smoothstep(0.62, 0.30, large.z);
 }
@@ -64,7 +64,7 @@ void briqueRoche(vec3 p, float d, float roche, vec3 large, inout vec3 n, inout v
     pierre = mix(pierre, vec3(0.33, 0.235, 0.140), 0.75 * smoothstep(0.30, 0.52, motif(p * vec3(1, 1, 0.5) + 151.0, 46.0, px, 3)) * raide);
     float coule = coulures(p, large, px);
     pierre *= mix(0.50, 1.0, smoothstep(1935.0, 2010.0, p.z + 20.0 * motif(p + 2.0, 120.0, px, 2))); // lu sur la photo : la muraille du bas est plus sombre que les étages du haut
-    pierre *= mix(1.0, 0.66, coule); pierre *= 1.0 + 0.7 * grain;
+    pierre *= mix(1.0, 0.80, coule); pierre *= 1.0 + 0.7 * grain;
     float vide = clamp(1.0 - 1.35 * creux - 0.35 * fente, 0.16, 1.0);
     a = mix(a, pierre * mix(1.0, 0.75, fente), part * mix(0.55, 1.0, raide)); n = normalize(mix(n, m, part)); ciel *= mix(1.0, vide, part);
 }

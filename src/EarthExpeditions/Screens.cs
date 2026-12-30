@@ -32,7 +32,7 @@ internal static class Screens
     public static void Status(Overlay o, (int Width, int Height) s, View v, Lighting l, bool help)
     {
         float u = Unit(s), x = u, y = s.Height - u * 4.1f; string light = l.Moonlit ? $"lune éclairée à {l.MoonLit * 100:0} %" : l.SunHeight < -0.6 ? "avant ou après le soleil" : string.Create(French, $"soleil à {l.SunHeight:0.0}°");
-        string[] lines = [v.When.Local.ToString("d MMMM yyyy, H 'h' mm", French) + (v.When.Offset == 2 ? " (été), " : " (hiver), ") + light, "Mesuré : relief (IGN, 1 m), place des arbres et des sols. Calculé : soleil, ombres, ciel.", "Supposé : date de la neige, des feuilles et de l'eau, pierres et bancs fins."];
+        string[] lines = [l.When.Local.ToString("d MMMM yyyy, H 'h' mm", French) + (l.When.Offset == 2 ? " (été), " : " (hiver), ") + light + (l.When == v.When ? "" : " …"), "Mesuré : relief (IGN, 1 m), place des arbres et des sols. Calculé : soleil, ombres, ciel.", "Supposé : date de la neige, des feuilles et de l'eau, pierres et bancs fins."];
         o.Panel(0, y - u * 0.5f, lines.Max(t => o.Measure(t, u)) + 2 * u, u * 4.7f, 0.45f); foreach (var t in lines) { o.Text(t, x, y, u); y += u * 1.25f; }
         if (!help) return; string[] keys = ["W A S D Q E : voler (Maj : vite)   flèches : regarder", "+ et - : heure   Page haut et bas : mois   N : quatre saisons", "Tab : vue   B : briques   T : textes   F1 : crédits   H : cacher"];
         y = u * 0.6f; o.Panel(0, 0, keys.Max(t => o.Measure(t, u)) + 2 * u, u * 4.7f, 0.45f); foreach (var t in keys) { o.Text(t, x, y, u); y += u * 1.25f; }

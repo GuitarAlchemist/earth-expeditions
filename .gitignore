@@ -5,7 +5,10 @@ obj/
 /src/EarthExpeditions/branding/*.png
 # Place packs hold survey data and are never part of the source
 /packs/**/*.r32f
-/packs/**/*.rg16s
+/packs/**/*.bin
+/packs/**/*.f32
+/packs/**/*.pack
+*.pem
 /packs/**/*.rgba8
 /packs/**/*.rgba16f
 /packs/**/*.r8

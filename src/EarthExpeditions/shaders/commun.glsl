@@ -24,6 +24,8 @@ layout(set=0,binding=9) uniform sampler2D tOmbre;      // plafond d'ombre moins 
 layout(set=0,binding=10) uniform sampler2D tOmbreLoin;
 layout(set=0,binding=11) uniform sampler2D tRebond;
 layout(set=0,binding=12) uniform sampler2D tCiel;
+layout(set=0,binding=13,std430) readonly buffer Taches { uint t[]; } F;   // forêt : un point laser par tache
+layout(set=0,binding=14,std430) readonly buffer Arbres { vec4 a[]; } A;   // arbres du maillage : place, hauteur, espèce
 const float PI = 3.14159265;
 const float COTE = 5001.0, DEMI = 2500.0;
 #define ROCHE C.brique[0].x
@@ -49,7 +51,7 @@ float jour(vec2 p, float dessus)
     float n = float(textureSize(tOmbre, 0).x), pas = 5000.0 / (n - 1.0);
     vec2 o = dedans(p) ? textureLod(tOmbre, (vec2(p.x + DEMI, DEMI - p.y) / pas + 0.5) / n, 0.0).rg : textureLod(tOmbreLoin, (vec2(p.x + 15000.0, 15000.0 - p.y) / 30.0 + 0.5) / 1001.0, 0.0).rg;
     float l = max(0.12, o.g * 0.0047 / max(C.lumiere.z, 0.05));
-    return 1.0 - smoothstep(-l, l, o.r - dessus);
+    return mix(1.0, 1.0 - smoothstep(-l, l, o.r - dessus), OMBRE);
 }
 vec3 cielVers(vec3 d)
 {

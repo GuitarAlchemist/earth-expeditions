@@ -12,9 +12,10 @@ SOURCES = {
 }
 RELIEF = ["ign-lidar-hd", "copernicus-dem"]
 CARTES = {
-    "hauteur.r32f": ("survey", RELIEF), "loin.r32f": ("survey", RELIEF), "normale.rg16s": ("derived", RELIEF), "ciel-vu.rgba16f": ("derived", RELIEF),
+    "hauteur.r32f": ("survey", RELIEF), "loin.r32f": ("survey", RELIEF), "ciel-vu.rgba16f": ("derived", RELIEF),
     "masque-a.rgba8": ("derived", RELIEF + ["ign-cosia", "sentinel-2"]), "masque-b.rgba8": ("derived", RELIEF + ["ign-cosia", "sentinel-2"]),
     "detail.rgba8": ("derived", RELIEF + ["ign-bd-ortho"]), "loin-masque.rgba8": ("derived", ["sentinel-2"]), "canopee.r8": ("derived", ["ign-lidar-hd", "ign-cosia"]),
+    "foret.bin": ("derived", ["ign-lidar-hd", "ign-cosia"]), "foret-carres.bin": ("derived", ["ign-lidar-hd", "ign-cosia"]), "arbres.f32": ("derived", ["ign-lidar-hd", "ign-cosia"]),
 }
 d = sys.argv[1]; files = []
 for name, (origin, sources) in CARTES.items():

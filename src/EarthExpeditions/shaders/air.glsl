@@ -2,11 +2,10 @@
 const vec3 bR = vec3(5.8e-6, 13.56e-6, 33.1e-6);
 float pR(float c) { return 3.0 / (16.0 * PI) * (1.0 + c * c); }
 float pM(float c) { const float g = 0.78; return 3.0 / (8.0 * PI) * (1.0 - g * g) * (1.0 + c * c) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
-float grainEcran() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }
-vec3 dansLAir(vec3 L, vec3 q)
+// Ce que l'air laisse passer (T) et ce qu'il ajoute (S) jusqu'au point q, depuis l'œil. g : décalage des pas, entre 0 et 1.
+void air(vec3 q, float g, int n, out vec3 T, out vec3 S)
 {
-    float D = length(q), c = dot(q / D, C.lumiere.xyz), g = grainEcran(); vec3 T = vec3(1.0), S = vec3(0.0); const int n = 10;
-    float fr = pR(c), fm = pM(c), avant = 0.0;
+    float D = length(q), c = dot(q / D, C.lumiere.xyz), fr = pR(c), fm = pM(c), avant = 0.0; T = vec3(1.0); S = vec3(0.0);
     for (int i = 0; i < n; i++)
     {
         // pas plus courts près de l'œil
@@ -17,5 +16,5 @@ vec3 dansLAir(vec3 L, vec3 q)
         vec3 j = (k * fr + m * fm + v * mix(0.0796, fm, 0.35)) * C.direct.rgb * s + (k + m + v) * C.ciel[0].rgb * 0.8;
         S += T * j * (1.0 - pas) / max(e, vec3(1e-9)); T *= pas;
     }
-    return mix(L, L * T + S, AIR);
+    T = mix(vec3(1.0), T, AIR); S *= AIR;
 }
