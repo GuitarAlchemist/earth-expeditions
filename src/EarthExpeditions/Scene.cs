@@ -46,7 +46,7 @@ internal sealed unsafe class Scene : IDisposable
     /// <summary>Compiles the scene's shaders again: a brick can be changed while the window is open.</summary>
     public void Reload()
     {
-        // the old pipelines stay until every new one is there: a shader with a mistake changes nothing
+        Shaders.Again(); // the old pipelines stay until every new one is there: a shader with a mistake changes nothing
         var made = Whole.AllOrNone<VkPipeline>([() => gpu.MakePipeline("relief.vert", "relief.frag", layout), () => gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false), () => gpu.MakePipeline("tache.vert", "tache.frag", layout), () => gpu.MakePipeline("arbre.vert", "arbre.frag", layout), () => gpu.MakePipeline("herbe.vert", "herbe.frag", layout), () => gpu.MakePipeline("eau.vert", "eau.frag", layout, blend: true, write: false), () => gpu.MakePipeline("feuille.vert", "feuille.frag", layout), () => gpu.MakePipeline("pierre.vert", "pierre.frag", layout), () => gpu.MakePipeline("branche.vert", "herbe.frag", layout), () => gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true)], p => gpu.Device.DestroyPipeline(p, null));
         gpu.Device.WaitIdle(); DropPipelines(); (ground, sky, spots, crowns, grass, water, leaves, stones, limbs, develop, built) = (made[0], made[1], made[2], made[3], made[4], made[5], made[6], made[7], made[8], made[9], true);
     }

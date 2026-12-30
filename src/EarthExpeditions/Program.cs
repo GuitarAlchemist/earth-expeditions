@@ -7,14 +7,15 @@ using Brutal.Numerics;
 using EarthExpeditions;
 using Pack = EarthExpeditions.Pack;
 
-// EarthExpeditions [--lang fr|en] [--pack DIR [--unpinned-pack] | --packs DIR] [--packs-key PUBLIC] [--reserve DIR] [--views FILE.json --capture DIR] [--size W H] [--samples N]
+// EarthExpeditions [--lang fr|en] [--shaders glsl|slang] [--pack DIR [--unpinned-pack] | --packs DIR] [--packs-key PUBLIC] [--reserve DIR] [--views FILE.json --capture DIR] [--size W H] [--samples N]
 // EarthExpeditions --import DIR | --places | --back | --forget | --check     none of these opens a window
-string? capture = null, viewsPath = null; var home = AppContext.BaseDirectory; string? packed = null, packKey = null; string reserve = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthExpeditions", "places"); string pack = Path.Combine(home, "packs", "gavarnie"); var size = new int2(1600, 900); int samples = 4; bool check = false, start = false, pinned = true, places = false, back = false, forget = false; string? asked = null, bring = null, chosen = null;
+string? capture = null, viewsPath = null; var home = AppContext.BaseDirectory; string? packed = null, packKey = null; string reserve = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthExpeditions", "places"); string pack = Path.Combine(home, "packs", "gavarnie"); var size = new int2(1600, 900); int samples = 4; bool check = false, start = false, pinned = true, places = false, back = false, forget = false; bool slang = false; string? asked = null, bring = null, chosen = null;
 for (int i = 0; i < args.Length; i++)
     switch (args[i])
     {
         case "--pack" when i + 1 < args.Length: chosen = pack = args[++i]; break;
         case "--lang" when i + 1 < args.Length && args[i + 1] is "fr" or "en": asked = args[++i]; break;
+        case "--shaders" when i + 1 < args.Length && args[i + 1] is "glsl" or "slang": slang = args[++i] == "slang"; break;
         case "--import" when i + 1 < args.Length: bring = args[++i]; break;
         case "--places": places = true; break;
         case "--back": back = true; break;
@@ -35,6 +36,7 @@ Texts.French = capture is not null ? asked != "en" : Language.Now(asked, kept: t
 try
 {
     if (check) return EngineChecks.Run();
+    Shaders.Choose(slang);
     // what came with the app: a signed, light place that needs no network, and the public key whose signature is believed
     string supplied = Path.Combine(home, "packs", "start"), keyFile = Path.Combine(home, "packs", "public-key.txt"); if (packKey is null && File.Exists(keyFile)) packKey = File.ReadAllText(keyFile).Trim(); bool comes = File.Exists(Path.Combine(supplied, AssetPacks.PackManifest.FileName));
     void Sound(string folder) { using var p = Pack.Open(folder, pinned); p.Verify(); } string Key() => packKey ?? throw new InvalidDataException(Texts.Of("il manque la clé publique : --packs-key", "the public key is missing: --packs-key")); static string Mb(long b) => $"{b / 1e6:0} " + Texts.Of("Mo", "MB");
@@ -71,7 +73,7 @@ try
         }
         // the framework's logo comes first, whole and still long enough to be read, before the place loads
         if (!Splash.Show(window, gpu, words, hidden: capture is not null && Splash.MayHide)) return 0;
-        using var scene = new Scene(gpu, files!); Console.WriteLine($"GPU {gpu.Name}, {(int)gpu.Samples} samples; {scene.MapBytes / 1048576} MB of maps");
+        using var scene = new Scene(gpu, files!); Console.WriteLine($"GPU {gpu.Name}, {(int)gpu.Samples} samples; {scene.MapBytes / 1048576} MB of maps; {Shaders.Told}");
         View Stand(View v) => v.On(scene.Ground);
         bool Draw(View v, string? file, bool help, bool live, string? note = null) { words.Clear(); if (v.Lunette > 0) { var seen = Scope.Range(scene.Ground, v); Screens.Glass(words, gpu.Size, v, seen.Hit ? Scope.Useful(v.Fov, (float)gpu.Size.Width / gpu.Size.Height, seen) : Scope.Most, seen, live); } if (v.Mots) Screens.Status(words, gpu.Size, v, scene.Light, help, files!.Starter); if (note is not null) Screens.Note(words, gpu.Size, note); return gpu.Ready() && gpu.Draw((cb, slot) => scene.Draw(cb, slot, v), (cb, slot) => { scene.Develop(cb, slot, 1); words.Draw(cb, slot); }, file); }
         if (capture is not null)

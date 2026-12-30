@@ -14,3 +14,6 @@ obj/
 /packs/**/*.r8
 /captures/
 /earth-qa-receipt*.json
+# Built by tools/slang
+/src/EarthExpeditions/shaders/slang/spv/
+/src/EarthExpeditions/shaders/slang/spv.part/
