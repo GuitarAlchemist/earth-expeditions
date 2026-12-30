@@ -2,6 +2,26 @@
 #extension GL_GOOGLE_include_directive : require
 #include "commun.glsl"
 #include "bruit.glsl"
+#include "etoiles.glsl"
+// BRIQUE earth-stars@1. Mesuré : la place et l'éclat des 108 étoiles les plus connues, la place du plan de la Galaxie. Inventé : les étoiles faibles et les nuages de la Voie lactée.
+vec3 etoiles(vec3 d)
+{
+    // du repère de la scène au repère du ciel : grille vers nord vrai, puis latitude, puis heure sidérale
+    const float TOUR = 0.03822, LAT = 0.74503; float ct = cos(TOUR), st = sin(TOUR); vec3 v = vec3(ct * d.x - st * d.y, st * d.x + ct * d.y, d.z);
+    float a = cos(LAT) * v.z - sin(LAT) * v.y, b = -v.x, th = C.eau.z; vec3 e = vec3(cos(th) * a + sin(th) * b, sin(th) * a - cos(th) * b, sin(LAT) * v.z + cos(LAT) * v.y), L = vec3(0.0); float px = max(C.oeil.w, 2e-4), r = 0.95 * px;
+    for (int i = 0; i < BRILLANTES; i++) { float c = dot(e, ETOILE[i].xyz); if (c < 0.9995) continue; float x = length(e - ETOILE[i].xyz) / (r * (1.0 + 0.35 * max(1.5 - ETOILE[i].w, 0.0))); L += COULEUR_ETOILE[i] * exp(-x * x) * 1.35 * pow(10.0, -0.24 * (ETOILE[i].w - 1.6)); }
+    // les autres : une par case au plus, plus nombreuses quand elles sont plus faibles
+    vec3 q = abs(e); int face = q.x > q.y && q.x > q.z ? 0 : q.y > q.z ? 1 : 2; vec2 u = face == 0 ? e.yz / e.x : face == 1 ? e.xz / e.y : e.xy / e.z; float cote = face == 0 ? e.x : face == 1 ? e.y : e.z; ivec3 k = ivec3(ivec2(floor(u * 42.0)), face * 2 + (cote > 0.0 ? 1 : 0));
+    const vec3 POLE = vec3(-0.8677, -0.1979, 0.4559), CENTRE = vec3(-0.0549, -0.8734, -0.4838); float lat = asin(clamp(dot(e, POLE), -1.0, 1.0)), vers = dot(e, CENTRE), bande = exp(-pow(lat / 0.16, 2.0));
+    if (hasard(k) < 0.24 + 0.45 * bande)
+    {
+        vec2 w = (vec2(k.xy) + 0.12 + 0.76 * vec2(hasard(k + ivec3(0, 0, 11)), hasard(k + ivec3(0, 0, 23)))) / 42.0; vec3 s = normalize((face == 0 ? vec3(1.0, w) : face == 1 ? vec3(w.x, 1.0, w.y) : vec3(w, 1.0)) * sign(cote)); float m = max(5.9 + 0.87 * log(max(hasard(k + ivec3(0, 0, 37)), 1e-4)), 2.6), x = length(e - s) / r;
+        L += mix(vec3(0.82, 0.90, 1.0), vec3(1.0, 0.86, 0.70), hasard(k + ivec3(0, 0, 41))) * exp(-x * x) * pow(10.0, -0.34 * (m - 1.2));
+    }
+    float nue = 0.55 + 0.9 * motif(e * 10.0, 2.6, 0.01, 6), faille = smoothstep(0.0, 0.5, motif(e * 10.0 + 31.0, 3.0, 0.01, 5) + 0.55 * exp(-pow((lat - 0.02) / 0.05, 2.0)) - 0.15) * smoothstep(-0.2, 0.6, vers);
+    L += vec3(0.92, 0.95, 1.0) * 0.034 * bande * max(nue, 0.0) * (0.45 + 0.9 * smoothstep(-0.2, 1.0, vers)) * (1.0 - 0.75 * faille);
+    return L * exp(-0.16 / max(d.z + 0.02, 0.03));   // près de l'horizon, l'air les affaiblit
+}
 layout(location=0) in vec3 vD;
 layout(location=0) out vec4 couleur;
 void main()
@@ -13,7 +33,8 @@ void main()
     float m = acos(clamp(dot(d, C.lune.xyz), -1.0, 1.0)), q = 0.00452; if (m < q + f && C.lune.z > -0.01)
     {
         vec3 x = normalize(cross(C.lune.xyz, vec3(0, 0, 1))), y = cross(x, C.lune.xyz); vec2 e = vec2(dot(d, x), dot(d, y)) / q; vec3 nn = x * e.x + y * e.y - C.lune.xyz * sqrt(max(1.0 - dot(e, e), 0.0));
-        L += vec3(1.0, 0.96, 0.88) * (0.10 * smoothstep(0.0, 0.08, dot(nn, C.soleil.xyz)) * (1.0 + 0.3 * bruit(nn * 2.6))) * 0.31 * (1.0 - smoothstep(q - f, q + f, m)) * 0.8;
+        L += vec3(1.0, 0.96, 0.88) * (0.10 * smoothstep(0.0, 0.08, dot(nn, C.soleil.xyz)) * (1.0 + 0.3 * bruit(nn * 2.6))) * 0.31 * (1.0 - smoothstep(q - f, q + f, m)) * 0.8 * mix(1.0, 9.0 / max(C.lumiere.w, 9.0) * 9.0, smoothstep(-2.0, -10.0, C.soleil.w));
     }
-    couleur = vec4(L * C.lumiere.w, 1.0);
+    // l'œil habitué à la nuit : l'éclat des étoiles est réglé pour l'écran, et la pleine lune en efface la plupart
+    L *= C.lumiere.w; float nuit = smoothstep(-7.0, -15.0, C.soleil.w); if (nuit > 0.0) L += 1.9 * etoiles(d) * nuit * (1.0 - 0.72 * C.lune.w * smoothstep(-0.02, 0.25, C.lune.z)); couleur = vec4(L, 1.0);
 }

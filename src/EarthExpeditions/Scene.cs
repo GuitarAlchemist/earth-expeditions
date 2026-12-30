@@ -84,7 +84,7 @@ internal sealed unsafe class Scene : IDisposable
     }
 
     /// <summary>What a camera would choose for this light; at night it stays darker than by day, as the eye expects.</summary>
-    public float Exposure { get { float day = Season.Of(Light.When).SnowDay, snow = Math.Clamp((day - 60) / 40, 0, 1) * (1 - Math.Clamp((day - 170) / 80, 0, 1)); var e = Light.Direct * (MathF.Max(Light.Towards.Z, 0.55f) * (0.12f + 0.88f * MathF.Sqrt(Light.Lit))) + Light.SkyMean * MathF.PI; return (1 - 0.28f * snow * MathF.Min(2 * Light.Lit, 1)) * 12f * MathF.Pow(0.83f / MathF.Max(Vector3.Dot(e, new(0.2126f, 0.7152f, 0.0722f)), 1e-9f), 0.86f); } }
+    public float Exposure { get { float day = Season.Of(Light.When).SnowDay, snow = Math.Clamp((day - 60) / 40, 0, 1) * (1 - Math.Clamp((day - 170) / 80, 0, 1)); var e = Light.Direct * (MathF.Max(Light.Towards.Z, 0.12f + 0.43f * MathF.Min(3 * Light.Lit, 1)) * (0.12f + 0.88f * MathF.Sqrt(Light.Lit))) + Light.SkyMean * MathF.PI; float dusk = Math.Clamp((3 - Light.SunHeight) / 7, 0, 1); /* the eye lets dusk be dim */ return (1 - 0.5f * dusk) * (Light.SunHeight < -8 && !Light.Moonlit ? 0.34f : 1) * (1 - 0.40f * snow * MathF.Min(2 * Light.Lit, 1)) * 12f * MathF.Pow(0.83f / MathF.Max(Vector3.Dot(e, new(0.2126f, 0.7152f, 0.0722f)) / Light.Lift, 1e-9f), 0.86f) / Light.Lift; } }
 
     /// <summary>Season, sun and shadows all come from the light in place, never from the hour asked for and still being worked out.</summary>
     public void Draw(CommandBuffer cb, int slot, View v)
@@ -92,7 +92,7 @@ internal sealed unsafe class Scene : IDisposable
         var season = Season.Of(Light.When);
         var (w, h) = gpu.Size; var (right, up, ahead) = v.Axes(); var (fx, fy) = v.Focal(w, h); float near = 0.3f, pixel = 2f / (fx * w); var f = new Span<Vector4>((void*)uniform[slot].Mapped, UniformFloats / 4); var l = Light;
         f[0] = new(right, fx); f[1] = new(up, fy); f[2] = new(ahead, near); f[3] = new(v.Eye, pixel); f[4] = new(l.Towards, v.Exposition > 0 ? v.Exposition : Exposure * MathF.Pow(2, v.Clarte)); f[5] = new(l.Direct, l.Mie); for (int i = 0; i < 4; i++) f[6 + i] = l.SkyShape[i];
-        f[10] = new(season.SnowDay, season.Leaves, season.Autumn, season.Grass); f[11] = new(season.Flow, season.Ice, season.Dust, season.Mist); f[12] = new(l.Sun, l.SunHeight); f[13] = new(l.Moon, l.MoonLit); f[14] = new(w, h, v.Temps, v.Essai); for (int i = 0; i < 4; i++) f[15 + i] = new(B(i * 4), B(i * 4 + 1), B(i * 4 + 2), B(i * 4 + 3));
+        f[10] = new(season.SnowDay, season.Leaves, season.Autumn, season.Grass); f[11] = new(season.Flow, season.Ice, Light.When.Sidereal, season.Mist); f[12] = new(l.Sun, l.SunHeight); f[13] = new(l.Moon, l.MoonLit); f[14] = new(w, h, v.Temps, v.Essai); for (int i = 0; i < 4; i++) f[15 + i] = new(B(i * 4), B(i * 4 + 1), B(i * 4 + 2), B(i * 4 + 3));
         float B(int i) => i < v.Briques.Length ? v.Briques[i] : 1;
         cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, layout, 0, [sets[slot]], []); cb.BindPipeline(VkPipelineBindPoint.Graphics, sky); cb.Draw(3, 1, 0, 0); cb.BindPipeline(VkPipelineBindPoint.Graphics, ground); Triangles = 0; Draws = 0;
         Span<Vector3> planes = [Vector3.Normalize(ahead + right * fx), Vector3.Normalize(ahead - right * fx), Vector3.Normalize(ahead + up * fy), Vector3.Normalize(ahead - up * fy)]; var push = stackalloc int[8];
@@ -141,7 +141,7 @@ internal sealed unsafe class Scene : IDisposable
 
     public void Develop(CommandBuffer cb, int slot, float fade)
     {
-        var push = stackalloc Vector4[] { new(Light.Moonlit ? 1 : 0, 0.10f, fade, 1.0f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
+        var push = stackalloc Vector4[] { new(Math.Clamp((-6 - Light.SunHeight) / 6, 0, 1), 0.10f, fade, 1.0f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
     }
 
     public void Dispose()

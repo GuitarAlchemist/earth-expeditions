@@ -78,6 +78,9 @@ internal readonly record struct Moment
         return ((az * 180 / Math.PI + GridTurn + 720) % 360, deg);
     }
 
+    /// <summary>Angle between the first point of Aries and the south, in radians: what turns the stars.</summary>
+    public float Sidereal => (float)((280.46061837 + 360.98564736629 * Days + Longitude) % 360 * Math.PI / 180);
+
     public static Vector3 Towards(double azimuth, double height) => new((float)(Cos(height) * Sin(azimuth)), (float)(Cos(height) * Cos(azimuth)), (float)Sin(height));
 }
 

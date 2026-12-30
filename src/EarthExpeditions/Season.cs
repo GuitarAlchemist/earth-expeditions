@@ -2,7 +2,7 @@ namespace EarthExpeditions;
 
 /// <summary>What the date does to snow, leaves, grass and water. Assumed from general mountain calendars, not measured at Gavarnie;
 /// the places come from the maps. The relief never changes.</summary>
-internal sealed record Season(float SnowDay, float Leaves, float Autumn, float Grass, float Flow, float Ice, float Dust, float Mist)
+internal sealed record Season(float SnowDay, float Leaves, float Autumn, float Grass, float Flow, float Ice, float Mist)
 {
     private static float Curve(double day, params (double Day, double Value)[] p)
     {
@@ -20,7 +20,6 @@ internal sealed record Season(float SnowDay, float Leaves, float Autumn, float G
             Grass: Curve(y, (45, 0.05), (110, 0.25), (155, 1), (205, 0.9), (250, 0.5), (300, 0.15)),
             Flow: Curve(y, (30, 0.12), (100, 0.35), (160, 1), (225, 0.38), (270, 0.25), (310, 0.35)),    // share of the June flood
             Ice: Curve(y, (20, 1), (60, 0.9), (95, 0), (335, 0)),
-            Dust: 0,
             Mist: (float)(0.06 + 0.94 * Math.Exp(-Math.Pow((h - 6.8) / 2.4, 2))) * Curve(y, (15, 0.6), (120, 0.8), (200, 0.35), (290, 1)));
     }
 

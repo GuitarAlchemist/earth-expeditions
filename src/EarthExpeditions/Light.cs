@@ -8,6 +8,8 @@ internal sealed class Lighting
 {
     public required Moment When; public required float Haze; public required Vector3 Towards, Direct, SkyMean; public required float Mie, SunHeight, MoonLit; public required bool Moonlit; public required Vector3 Sun, Moon;
     public required Half[] Sky; public required Half[] Shade, ShadeFar, Bounce; public required int ShadeSide, FarSide, BounceSide; public required Vector4[] SkyShape; public double Milliseconds; public Vector3 White = Vector3.One; public float Lit;
+    /// <summary>What every light was multiplied by at night, so that the maps' half floats still hold it. 1 by day.</summary>
+    public float Lift = 1;
 
     private static readonly Dictionary<float, Air> airs = [];
     private static Air AirOf(float haze) { lock (airs) return airs.TryGetValue(haze, out var a) ? a : airs[haze] = new Air(haze); }
@@ -21,6 +23,7 @@ internal sealed class Lighting
         float moonShare = 2.5e-6f * MathF.Pow((float)lit, 2.2f); if (mh > -2) { var second = air.Dome(height, moon); for (int i = 0; i < sky.Length; i++) sky[i] += second[i] * moonShare; }
         var night = new Vector3(0.7f, 0.9f, 1.15f) * 6e-10f; for (int i = 0; i < sky.Length; i++) sky[i] += night; // glow of the air and stars, order of magnitude only
         var direct = sh > -0.6 ? air.Through(height, sun.Z) : default; bool byMoon = sh < -4 && mh > 0; var towards = byMoon ? moon : sun; if (byMoon) direct = air.Through(height, moon.Z) * moonShare * new Vector3(1, 0.96f, 0.88f);
+        float faint = direct.Y; foreach (var c in sky) faint = MathF.Max(faint, c.Y); float lift = Math.Clamp(0.02f / faint, 1, 3e7f); if (lift > 1) { direct *= lift; for (int i = 0; i < sky.Length; i++) sky[i] *= lift; }
         // the sky as a mean and a slope in each direction: what a slope that sees only part of it needs
         Vector3 mean = default; var shape = new Vector3[4]; float whole = 0;
         for (int j = Air.SkyH / 2; j < Air.SkyH; j++) for (int i = 0; i < Air.SkyW; i++) { var (el, az, w) = Air.Cell(i, j); var c = sky[j * Air.SkyW + i]; mean += c * w; whole += w; shape[0] += c * w; shape[1] += c * (w * 2 * MathF.Cos(el) * MathF.Sin(az)); shape[2] += c * (w * 2 * MathF.Cos(el) * MathF.Cos(az)); shape[3] += c * (w * 8 * (MathF.Sin(el) - 0.5f)); }
@@ -29,8 +32,8 @@ internal sealed class Lighting
         var (bounce, bounceSide) = Rebound(g, towards, direct, mean, shade, side, step);
         // white balance: most of the way to the mean light on the ground within 2 km, the share a camera left on automatic takes
         int sunny = 0, seen = 0; for (int j = side / 10; j < side * 9 / 10; j += 40 / step) for (int i = side / 10; i < side * 9 / 10; i += 40 / step) { seen++; if ((float)shade[(j * side + i) * 2] <= 0) sunny++; }
-        float share = (float)sunny / seen; var all = direct * (MathF.Max(towards.Z, 0.1f) * (0.04f + 0.96f * share)) + mean * (MathF.PI * 0.7f); float grey = Vector3.Dot(all, new(0.2126f, 0.7152f, 0.0722f)); float take = 0.95f - 0.2f * share; var white = new Vector3(MathF.Pow(grey / all.X, take), MathF.Pow(grey / all.Y, take), MathF.Pow(grey / all.Z, take)); white /= Vector3.Dot(white, new(0.2126f, 0.7152f, 0.0722f));
-        return new Lighting { When = when, Haze = haze, White = white, Lit = share, Towards = towards, Direct = direct, SkyMean = mean, Mie = air.Mie, SunHeight = (float)sh, MoonLit = (float)lit, Moonlit = byMoon, Sun = sun, Moon = moon, Sky = Pack(sky), Shade = shade, ShadeSide = side, ShadeFar = far, FarSide = farSide, Bounce = bounce, BounceSide = bounceSide, SkyShape = [.. shape.Select(s => new Vector4(s, 0))], Milliseconds = clock.Elapsed.TotalMilliseconds };
+        float share = (float)sunny / seen; var all = direct * (MathF.Max(towards.Z, 0.1f) * (0.04f + 0.96f * share)) + mean * (MathF.PI * 0.7f); float grey = Vector3.Dot(all, new(0.2126f, 0.7152f, 0.0722f)); float take = (0.95f - 0.2f * share) * (1 - 0.55f * Math.Clamp((1 - (float)sh) / 6, 0, 1)); /* after sunset the eye keeps the blue of dusk */ var white = new Vector3(MathF.Pow(grey / all.X, take), MathF.Pow(grey / all.Y, take), MathF.Pow(grey / all.Z, take)); white /= Vector3.Dot(white, new(0.2126f, 0.7152f, 0.0722f));
+        return new Lighting { When = when, Haze = haze, White = white, Lit = share, Lift = lift, Towards = towards, Direct = direct, SkyMean = mean, Mie = air.Mie, SunHeight = (float)sh, MoonLit = (float)lit, Moonlit = byMoon, Sun = sun, Moon = moon, Sky = Pack(sky), Shade = shade, ShadeSide = side, ShadeFar = far, FarSide = farSide, Bounce = bounce, BounceSide = bounceSide, SkyShape = [.. shape.Select(s => new Vector4(s, 0))], Milliseconds = clock.Elapsed.TotalMilliseconds };
     }
 
     private static Half[] Pack(Vector3[] a) { var h = new Half[a.Length * 4]; for (int i = 0; i < a.Length; i++) { h[i * 4] = (Half)a[i].X; h[i * 4 + 1] = (Half)a[i].Y; h[i * 4 + 2] = (Half)a[i].Z; h[i * 4 + 3] = Half.One; } return h; }
