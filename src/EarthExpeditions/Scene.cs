@@ -12,25 +12,30 @@ internal sealed unsafe class Scene : IDisposable
     private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = 76;
     private readonly Gpu gpu; public readonly Ground Ground; private readonly (int X, int Y, float Low, float High, float[] Error)[] patches; private readonly List<Texture> still = []; private Texture[] moving = [];
     private readonly VkSampler clamp, turn, screen; private readonly DescriptorSetLayoutEx setLayout, lightLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames], lights = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] uniform = new GpuBuffer[Gpu.Frames];
-    private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop, spots, crowns, grass; private readonly int treeCount; private readonly GpuBuffer forest, trees; private readonly (int First, int Count, float Low, float High)[] squares; private bool built;
+    private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop, spots, crowns, grass; private readonly int treeCount; private readonly GpuBuffer forest, trees; private readonly (int First, int Count, float Low, float High)[] squares; private bool built; private readonly Held held = new();
     public Lighting Light { get; private set; } = null!; public int Triangles, Draws, Spots; public long MapBytes => still.Concat(moving).Sum(t => t.Bytes);
 
+    /// <summary>Whole or not at all: what was made before a failure is given back.</summary>
     public Scene(Gpu gpu, Pack pack)
     {
-        this.gpu = gpu; Ground = new(pack); patches = Split(Ground.Near); const VkFormat r32 = VkFormat.R32SFloat, rgba = VkFormat.R8G8B8A8UNorm;
-        (string Name, int Side, VkFormat Format, int Bytes, bool Reduced)[] files = [("hauteur.r32f", 5001, r32, 4, false), ("loin.r32f", 2001, r32, 4, false), ("normale", 5001, VkFormat.R16G16SNorm, 4, true), ("masque-a.rgba8", 5001, rgba, 4, true), ("masque-b.rgba8", 5001, rgba, 4, true), ("detail.rgba8", 5001, rgba, 4, true), ("loin-masque.rgba8", 1001, rgba, 4, true), ("ciel-vu.rgba16f", 1001, VkFormat.R16G16B16A16SFloat, 8, false)];
-        // slopes and smaller copies are worked out here: the pack holds only what cannot be
-        foreach (var f in files) still.Add(gpu.MakeTexture(f.Format == r32 ? MemoryMarshal.AsBytes((f.Name[0] == 'h' ? Ground.Near : Ground.Far).AsSpan()) : f.Name == "normale" ? Reductions.Signed(Reductions.Slopes(Ground.Near, f.Side), f.Side) : f.Reduced ? Reductions.Bytes(pack.Read(f.Name), f.Side) : pack.Read(f.Name), f.Side, f.Side, f.Format, f.Bytes, f.Reduced, f.Name));
-        forest = gpu.MakeBuffer<byte>(pack.Read("foret.bin"), VkBufferUsageFlags.StorageBufferBit); trees = gpu.MakeBuffer<byte>(pack.Read("arbres.f32"), VkBufferUsageFlags.StorageBufferBit); treeCount = trees.Size / 16; squares = [.. MemoryMarshal.Cast<byte, Vector4>(pack.Read("foret-carres.bin")).ToArray().Select(q => ((int)q.X, (int)q.Y, q.Z, q.W))];
-        clamp = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge, 8); turn = gpu.MakeSampler(VkSamplerAddressMode.Repeat); screen = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge); var d = gpu.Device;
-        setLayout = d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.UniformBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, .. Enumerable.Range(1, Maps).Select(i => new VkDescriptorSetLayoutBinding { Binding = i, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }), .. new[] { Maps + 1, Maps + 2 }.Select(i => new VkDescriptorSetLayoutBinding { Binding = i, DescriptorType = VkDescriptorType.StorageBuffer, DescriptorCount = 1, StageFlags = Gpu.Both })] }, null);
-        lightLayout = d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null);
-        pool = d.CreateDescriptorPool(new DescriptorPoolEx.CreateInfo { MaxSets = Gpu.Frames * 2, PoolSizes = [new VkDescriptorPoolSize { Type = VkDescriptorType.UniformBuffer, DescriptorCount = Gpu.Frames }, new VkDescriptorPoolSize { Type = VkDescriptorType.CombinedImageSampler, DescriptorCount = Gpu.Frames * (Maps + 1) }, new VkDescriptorPoolSize { Type = VkDescriptorType.StorageBuffer, DescriptorCount = Gpu.Frames * 2 }] }, null);
-        for (int s = 0; s < Gpu.Frames; s++)
+        try
         {
-            sets[s] = d.AllocateDescriptorSet(pool, setLayout); lights[s] = d.AllocateDescriptorSet(pool, lightLayout); uniform[s] = gpu.MakeBuffer(UniformFloats * 4, VkBufferUsageFlags.UniformBufferBit); gpu.Bind(sets[s], 0, uniform[s], VkDescriptorType.UniformBuffer); for (int i = 0; i < still.Count; i++) gpu.Bind(sets[s], i + 1, still[i].View, clamp); gpu.Bind(sets[s], Maps + 1, forest, VkDescriptorType.StorageBuffer); gpu.Bind(sets[s], Maps + 2, trees, VkDescriptorType.StorageBuffer);
+            this.gpu = gpu; Ground = new(pack); patches = Split(Ground.Near); const VkFormat r32 = VkFormat.R32SFloat, rgba = VkFormat.R8G8B8A8UNorm;
+            (string Name, int Side, VkFormat Format, int Bytes, bool Reduced)[] files = [("hauteur.r32f", 5001, r32, 4, false), ("loin.r32f", 2001, r32, 4, false), ("normale", 5001, VkFormat.R16G16SNorm, 4, true), ("masque-a.rgba8", 5001, rgba, 4, true), ("masque-b.rgba8", 5001, rgba, 4, true), ("detail.rgba8", 5001, rgba, 4, true), ("loin-masque.rgba8", 1001, rgba, 4, true), ("ciel-vu.rgba16f", 1001, VkFormat.R16G16B16A16SFloat, 8, false)];
+            // slopes and smaller copies are worked out here: the pack holds only what cannot be
+            foreach (var f in files) still.Add(held.Keep(gpu.MakeTexture(f.Format == r32 ? MemoryMarshal.AsBytes((f.Name[0] == 'h' ? Ground.Near : Ground.Far).AsSpan()) : f.Name == "normale" ? Reductions.Signed(Reductions.Slopes(Ground.Near, f.Side), f.Side) : f.Reduced ? Reductions.Bytes(pack.Read(f.Name), f.Side) : pack.Read(f.Name), f.Side, f.Side, f.Format, f.Bytes, f.Reduced, f.Name), gpu.Drop));
+            forest = held.Keep(gpu.MakeBuffer<byte>(pack.Read("foret.bin"), VkBufferUsageFlags.StorageBufferBit), gpu.Drop); trees = held.Keep(gpu.MakeBuffer<byte>(pack.Read("arbres.f32"), VkBufferUsageFlags.StorageBufferBit), gpu.Drop); treeCount = trees.Size / 16; squares = [.. MemoryMarshal.Cast<byte, Vector4>(pack.Read("foret-carres.bin")).ToArray().Select(q => ((int)q.X, (int)q.Y, q.Z, q.W))];
+            clamp = held.Keep(gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge, 8), x => gpu.Device.DestroySampler(x, null)); turn = held.Keep(gpu.MakeSampler(VkSamplerAddressMode.Repeat), x => gpu.Device.DestroySampler(x, null)); screen = held.Keep(gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge), x => gpu.Device.DestroySampler(x, null)); var d = gpu.Device;
+            setLayout = held.Keep(d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.UniformBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, .. Enumerable.Range(1, Maps).Select(i => new VkDescriptorSetLayoutBinding { Binding = i, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }), .. new[] { Maps + 1, Maps + 2 }.Select(i => new VkDescriptorSetLayoutBinding { Binding = i, DescriptorType = VkDescriptorType.StorageBuffer, DescriptorCount = 1, StageFlags = Gpu.Both })] }, null), x => x.Dispose());
+            lightLayout = held.Keep(d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null), x => x.Dispose());
+            pool = held.Keep(d.CreateDescriptorPool(new DescriptorPoolEx.CreateInfo { MaxSets = Gpu.Frames * 2, PoolSizes = [new VkDescriptorPoolSize { Type = VkDescriptorType.UniformBuffer, DescriptorCount = Gpu.Frames }, new VkDescriptorPoolSize { Type = VkDescriptorType.CombinedImageSampler, DescriptorCount = Gpu.Frames * (Maps + 1) }, new VkDescriptorPoolSize { Type = VkDescriptorType.StorageBuffer, DescriptorCount = Gpu.Frames * 2 }] }, null), x => x.Dispose());
+            for (int s = 0; s < Gpu.Frames; s++)
+            {
+                sets[s] = d.AllocateDescriptorSet(pool, setLayout); lights[s] = d.AllocateDescriptorSet(pool, lightLayout); uniform[s] = held.Keep(gpu.MakeBuffer(UniformFloats * 4, VkBufferUsageFlags.UniformBufferBit), gpu.Drop); gpu.Bind(sets[s], 0, uniform[s], VkDescriptorType.UniformBuffer); for (int i = 0; i < still.Count; i++) gpu.Bind(sets[s], i + 1, still[i].View, clamp); gpu.Bind(sets[s], Maps + 1, forest, VkDescriptorType.StorageBuffer); gpu.Bind(sets[s], Maps + 2, trees, VkDescriptorType.StorageBuffer);
+            }
+            layout = held.Keep(d.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); lightPipe = held.Keep(d.CreatePipelineLayout([lightLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); Reload(); gpu.Resized += Follow; Follow();
         }
-        layout = d.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null); lightPipe = d.CreatePipelineLayout([lightLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null); Reload(); gpu.Resized += Follow; Follow();
+        catch { Dispose(); throw; }
     }
 
     private void Follow() { for (int s = 0; s < Gpu.Frames; s++) gpu.Bind(lights[s], 0, gpu.LightOf(s), screen); }
@@ -42,15 +47,16 @@ internal sealed unsafe class Scene : IDisposable
         var made = Whole.AllOrNone<VkPipeline>([() => gpu.MakePipeline("relief.vert", "relief.frag", layout), () => gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false), () => gpu.MakePipeline("tache.vert", "tache.frag", layout), () => gpu.MakePipeline("arbre.vert", "arbre.frag", layout), () => gpu.MakePipeline("herbe.vert", "herbe.frag", layout), () => gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true)], p => gpu.Device.DestroyPipeline(p, null));
         gpu.Device.WaitIdle(); DropPipelines(); (ground, sky, spots, crowns, grass, develop, built) = (made[0], made[1], made[2], made[3], made[4], made[5], true);
     }
-    private void DropPipelines() { if (built) foreach (var p in new[] { ground, sky, develop, spots, crowns, grass }) gpu.Device.DestroyPipeline(p, null); }
+    private void DropPipelines() { if (!built) return; built = false; foreach (var p in new[] { ground, sky, develop, spots, crowns, grass }) gpu.Device.DestroyPipeline(p, null); }
 
     /// <summary>Puts a new light in place, whole or not at all: if one map cannot be made, the old light stays and nothing leaks.</summary>
     public void Set(Lighting light)
     {
         const VkFormat rg = VkFormat.R16G16SFloat, rgba = VkFormat.R16G16B16A16SFloat; static byte[] Raw(Half[] h) => MemoryMarshal.AsBytes(h.AsSpan()).ToArray();
         var next = Textures(() => gpu.MakeTexture(Raw(light.Shade), light.ShadeSide, light.ShadeSide, rg, 4, false, "shade"), () => gpu.MakeTexture(Raw(light.ShadeFar), light.FarSide, light.FarSide, rg, 4, false, "far shade"), () => gpu.MakeTexture(Raw(light.Bounce), light.BounceSide, light.BounceSide, rgba, 8, false, "bounce"), () => gpu.MakeTexture(Raw(light.Sky), Air.SkyW, Air.SkyH, rgba, 8, false, "sky"));
-        gpu.Device.WaitIdle(); foreach (var old in moving) gpu.Drop(old); moving = next; Light = light;
-        for (int s = 0; s < Gpu.Frames; s++) for (int i = 0; i < next.Length; i++) gpu.Bind(sets[s], still.Count + 1 + i, next[i].View, i == 3 ? turn : clamp);
+        void Show(Texture[] maps) { for (int s = 0; s < Gpu.Frames; s++) for (int i = 0; i < maps.Length; i++) gpu.Bind(sets[s], still.Count + 1 + i, maps[i].View, i == 3 ? turn : clamp); }
+        gpu.Device.WaitIdle(); try { Show(next); } catch { Show(moving); foreach (var t in next) gpu.Drop(t); throw; } // the old maps go only once the new ones are in place
+        foreach (var old in moving) gpu.Drop(old); moving = next; Light = light;
     }
     private Texture[] Textures(params Func<Texture>[] make) => Whole.AllOrNone(make, gpu.Drop);
 
@@ -128,6 +134,6 @@ internal sealed unsafe class Scene : IDisposable
 
     public void Dispose()
     {
-        gpu.Resized -= Follow; gpu.Device.WaitIdle(); DropPipelines(); gpu.Device.DestroyPipelineLayout(layout, null); gpu.Device.DestroyPipelineLayout(lightPipe, null); pool.Dispose(); setLayout.Dispose(); lightLayout.Dispose(); foreach (var u in uniform) gpu.Drop(u); gpu.Drop(forest); gpu.Drop(trees); foreach (var t in still.Concat(moving)) gpu.Drop(t); foreach (var s in new[] { clamp, turn, screen }) gpu.Device.DestroySampler(s, null);
+        gpu.Resized -= Follow; gpu.Device.WaitIdle(); DropPipelines(); foreach (var t in moving) gpu.Drop(t); moving = []; held.Dispose();
     }
 }

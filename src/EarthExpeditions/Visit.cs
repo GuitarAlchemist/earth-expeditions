@@ -9,7 +9,7 @@ internal static class Visit
 {
     public static int Run(GlfwWindow window, Gpu gpu, Scene scene, Overlay words, View[] views, Func<View, View> stand, Func<View, string?, bool, bool> draw)
     {
-        int at = 0, ready = -1; var eye = stand(views[0]) with { Mots = true }; bool help = true, credits = false; var held = new HashSet<GlfwKey>(); (Moment Date, float Haze, int Step) lit = default; Task<Lighting>? work = null; (Moment, float, int) asked = default;
+        int at = 0, ready = -1; var eye = stand(views[0]) with { Mots = true }; bool help = true, credits = false; var held = new HashSet<GlfwKey>(); (Moment Date, float Haze, int Step) lit = default; var work = new Latest<(Moment Date, float Haze, int Step), Lighting>();
         scene.Set(Lighting.Make(scene.Ground, eye.When, eye.Trouble, 2)); lit = (eye.When, eye.Trouble, 2);
         window.OnKey += (_, key, _, action, _) =>
         {
@@ -17,9 +17,9 @@ internal static class Visit
             switch (key)
             {
                 case GlfwKey.Tab: at = (at + 1) % views.Length; eye = stand(views[at]) with { Mots = eye.Mots, When = eye.When }; break;
-                case GlfwKey.N: ready = (ready + 1) % Season.Ready.Length; eye = eye with { When = Season.Ready[ready].When }; break;
-                case GlfwKey.PageUp: eye = eye with { When = eye.When.AddMonths(1) }; break;
-                case GlfwKey.PageDown: eye = eye with { When = eye.When.AddMonths(-1) }; break;
+                case GlfwKey.N: ready = (ready + 1) % Season.Ready.Length; eye = eye with { When = Season.Ready[ready].When }; work.Jump(); break;
+                case GlfwKey.PageUp: eye = eye with { When = eye.When.AddMonths(1) }; work.Jump(); break;
+                case GlfwKey.PageDown: eye = eye with { When = eye.When.AddMonths(-1) }; work.Jump(); break;
                 case GlfwKey.H: help = !help; break;
                 case GlfwKey.T: eye = eye with { Mots = !eye.Mots }; break;
                 case GlfwKey.F1: credits = !credits; break;
@@ -35,11 +35,11 @@ internal static class Visit
             var (right, _, ahead) = eye.Axes(); float speed = held.Contains(GlfwKey.LeftShift) ? 200 : 20; var p = eye.Eye + (ahead * Axis(GlfwKey.W, GlfwKey.S) + right * Axis(GlfwKey.D, GlfwKey.A) + Vector3.UnitZ * Axis(GlfwKey.E, GlfwKey.Q)) * speed * dt; p.X = Math.Clamp(p.X, -2450, 2450); p.Y = Math.Clamp(p.Y, -2450, 2450); p.Z = Math.Max(p.Z, scene.Ground.Height(p.X, p.Y) + 1.7f);
             float hours = Axis(GlfwKey.Equal, GlfwKey.Minus) * dt * (held.Contains(GlfwKey.LeftShift) ? 4 : 1);
             eye = eye with { X = p.X, Y = p.Y, Z = p.Z, Az = eye.Az + 40 * dt * Axis(GlfwKey.Right, GlfwKey.Left), El = Math.Clamp(eye.El + 30 * dt * Axis(GlfwKey.Up, GlfwKey.Down), -85, 85), Temps = (float)now, When = hours == 0 ? eye.When : eye.When.Later(hours), Clarte = Math.Clamp(eye.Clarte + dt * Axis(GlfwKey.RightBracket, GlfwKey.LeftBracket), -4, 4) };
-            if (work is { IsCompleted: true }) { try { scene.Set(work.GetAwaiter().GetResult()); lit = asked; } catch (Exception e) when (e is not OutOfMemoryException) { Console.WriteLine($"Light kept as it was: {e.Message}"); eye = eye with { When = lit.Date }; } work = null; }
+            if (work.Take(out var asked, out var made, out var failure)) { try { if (failure is not null) throw failure; scene.Set(made!); lit = asked; } catch (Exception e) when (e is not OutOfMemoryException) { Console.WriteLine($"Light kept as it was: {e.Message}"); eye = eye with { When = lit.Date }; } }
             // coarse while the hour turns, fine once it rests; one at a time, and the picture keeps the light it has until the next is whole
-            int step = hours != 0 ? 5 : 2; if (work is null && (lit.Date != eye.When || lit.Haze != eye.Trouble || lit.Step > step)) { asked = (eye.When, eye.Trouble, step); var (d, h, s) = asked; work = Task.Run(() => Lighting.Make(scene.Ground, d, h, s)); }
+            int step = hours != 0 ? 5 : 2; if (!work.Busy && (lit.Date != eye.When || lit.Haze != eye.Trouble || lit.Step > step)) work.Ask((eye.When, eye.Trouble, step), a => Lighting.Make(scene.Ground, a.Date, a.Haze, a.Step));
             draw(eye, null, help);
         }
-        try { work?.Wait(); } catch (AggregateException) { } return 0;
+        work.Wait(); return 0;
     }
 }

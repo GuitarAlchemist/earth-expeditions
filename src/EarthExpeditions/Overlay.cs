@@ -12,22 +12,26 @@ internal sealed unsafe class Overlay : IDisposable
     private const int Most = 6000, Stride = 64;
     private readonly Gpu gpu; private readonly Texture letters, logo; private readonly int height, atlasW, atlasH; private readonly float logoRatio; private readonly Dictionary<string, float[]> glyphs; private readonly VkSampler smooth;
     private readonly DescriptorSetLayoutEx setLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] cases = new GpuBuffer[Gpu.Frames]; private readonly VkPipelineLayout layout; private readonly VkPipeline pipeline;
-    private readonly List<Vector4> list = [];
+    private readonly List<Vector4> list = []; private readonly Held held = new();
 
     private sealed record Atlas(int Height, Dictionary<string, float[]> Glyphs);
 
     public Overlay(Gpu gpu)
     {
-        this.gpu = gpu; var home = AppContext.BaseDirectory;
-        var (a, w, h) = Png.Load(File.ReadAllBytes(Path.Combine(home, "ui", "letters.png")), "letters.png"); letters = gpu.MakeTexture(Reduce(a, w, h), w, h, VkFormat.R8G8B8A8UNorm, 4, true, "letters"); (atlasW, atlasH) = (w, h);
-        var atlas = JsonSerializer.Deserialize<Atlas>(File.ReadAllText(Path.Combine(home, "ui", "letters.json")), View.Json)!; (height, glyphs) = (atlas.Height, atlas.Glyphs);
-        // the picture is sRGB: reading it as such and writing to an sRGB screen gives back the file's own values
-        (a, w, h) = Png.Load(Splash.CheckedLogo(), Splash.LogoFile); logo = gpu.MakeTexture(Reduce(a, w, h), w, h, VkFormat.R8G8B8A8SRGB, 4, true, "logo"); logoRatio = (float)w / h;
-        smooth = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge);
-        setLayout = gpu.Device.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new() { Binding = 0, DescriptorType = VkDescriptorType.StorageBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, new() { Binding = 1, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }, new() { Binding = 2, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null);
-        pool = gpu.Device.CreateDescriptorPool(new DescriptorPoolEx.CreateInfo { MaxSets = Gpu.Frames, PoolSizes = [new VkDescriptorPoolSize { Type = VkDescriptorType.StorageBuffer, DescriptorCount = Gpu.Frames }, new VkDescriptorPoolSize { Type = VkDescriptorType.CombinedImageSampler, DescriptorCount = Gpu.Frames * 2 }] }, null);
-        for (int i = 0; i < Gpu.Frames; i++) { sets[i] = gpu.Device.AllocateDescriptorSet(pool, setLayout); cases[i] = gpu.MakeBuffer(Most * Stride, VkBufferUsageFlags.StorageBufferBit); gpu.Bind(sets[i], 0, cases[i], VkDescriptorType.StorageBuffer); gpu.Bind(sets[i], 1, letters.View, smooth); gpu.Bind(sets[i], 2, logo.View, smooth); }
-        layout = gpu.Device.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(16) }], null); pipeline = gpu.MakePipeline("panneau.vert", "panneau.frag", layout, toScreen: true, blend: true);
+        try
+        {
+            this.gpu = gpu; var home = AppContext.BaseDirectory;
+            var (a, w, h) = Png.Load(File.ReadAllBytes(Path.Combine(home, "ui", "letters.png")), "letters.png"); letters = held.Keep(gpu.MakeTexture(Reduce(a, w, h), w, h, VkFormat.R8G8B8A8UNorm, 4, true, "letters"), gpu.Drop); (atlasW, atlasH) = (w, h);
+            var atlas = JsonSerializer.Deserialize<Atlas>(File.ReadAllText(Path.Combine(home, "ui", "letters.json")), View.Json)!; (height, glyphs) = (atlas.Height, atlas.Glyphs);
+            // the picture is sRGB: reading it as such and writing to an sRGB screen gives back the file's own values
+            (a, w, h) = Png.Load(Splash.CheckedLogo(), Splash.LogoFile); logo = held.Keep(gpu.MakeTexture(Reduce(a, w, h), w, h, VkFormat.R8G8B8A8SRGB, 4, true, "logo"), gpu.Drop); logoRatio = (float)w / h;
+            smooth = held.Keep(gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge), x => gpu.Device.DestroySampler(x, null));
+            setLayout = held.Keep(gpu.Device.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new() { Binding = 0, DescriptorType = VkDescriptorType.StorageBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, new() { Binding = 1, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }, new() { Binding = 2, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null), x => x.Dispose());
+            pool = held.Keep(gpu.Device.CreateDescriptorPool(new DescriptorPoolEx.CreateInfo { MaxSets = Gpu.Frames, PoolSizes = [new VkDescriptorPoolSize { Type = VkDescriptorType.StorageBuffer, DescriptorCount = Gpu.Frames }, new VkDescriptorPoolSize { Type = VkDescriptorType.CombinedImageSampler, DescriptorCount = Gpu.Frames * 2 }] }, null), x => x.Dispose());
+            for (int i = 0; i < Gpu.Frames; i++) { sets[i] = gpu.Device.AllocateDescriptorSet(pool, setLayout); cases[i] = held.Keep(gpu.MakeBuffer(Most * Stride, VkBufferUsageFlags.StorageBufferBit), gpu.Drop); gpu.Bind(sets[i], 0, cases[i], VkDescriptorType.StorageBuffer); gpu.Bind(sets[i], 1, letters.View, smooth); gpu.Bind(sets[i], 2, logo.View, smooth); }
+            layout = held.Keep(gpu.Device.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(16) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); pipeline = held.Keep(gpu.MakePipeline("panneau.vert", "panneau.frag", layout, toScreen: true, blend: true), x => gpu.Device.DestroyPipeline(x, null));
+        }
+        catch { held.Dispose(); throw; }
     }
 
     /// <summary>Adds the smaller copies used when a picture is shown reduced. Colours are weighted by their opacity, so no edge changes hue.</summary>
@@ -67,6 +71,6 @@ internal sealed unsafe class Overlay : IDisposable
 
     public void Dispose()
     {
-        gpu.Device.WaitIdle(); gpu.Device.DestroyPipeline(pipeline, null); gpu.Device.DestroyPipelineLayout(layout, null); pool.Dispose(); setLayout.Dispose(); foreach (var c in cases) gpu.Drop(c); gpu.Drop(letters); gpu.Drop(logo); gpu.Device.DestroySampler(smooth, null);
+        gpu.Device.WaitIdle(); held.Dispose();
     }
 }

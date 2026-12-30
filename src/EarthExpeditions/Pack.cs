@@ -64,14 +64,15 @@ internal sealed class Pack : IDisposable
         return new(items, open, sha);
     }
 
-    /// <summary>Every SHA-256 at once, before any window or graphics memory. Read compares them again on the bytes it hands out.</summary>
-    public void Verify() { try { Parallel.ForEach(items.Values, f => { open[f.Name].Position = 0; if (Convert.ToHexStringLower(SHA256.HashData(open[f.Name])) != f.Sha256) throw new InvalidDataException($"{f.Name}: its SHA-256 is not the one listed"); }); } catch (AggregateException e) { throw e.InnerExceptions[0]; } }
+    /// <summary>Every file read, hashed and looked through, before any window or graphics memory: whatever Read would refuse is refused here.</summary>
+    public void Verify() { try { Parallel.ForEach(items.Keys, new ParallelOptions { MaxDegreeOfParallelism = 3 }, n => Read(n)); } catch (AggregateException e) { throw e.InnerExceptions[0]; } }
 
     /// <summary>One file, whole, checked against the manifest. Heights must also be numbers a mountain can have.</summary>
     public byte[] Read(string name)
     {
         var item = items[name]; var data = Whole(open[name], name); if (Convert.ToHexStringLower(SHA256.HashData(data)) != item.Sha256) throw new InvalidDataException($"{name}: its SHA-256 is not the one listed");
         if (name.EndsWith(".r32f", StringComparison.Ordinal)) { foreach (var h in MemoryMarshal.Cast<byte, float>(data)) if (!(h is > -500 and < 9000)) throw new InvalidDataException($"{name}: a height is not a number of metres"); }
+        if (name.EndsWith(".f32", StringComparison.Ordinal)) { foreach (var v in MemoryMarshal.Cast<byte, float>(data)) if (!float.IsFinite(v)) throw new InvalidDataException($"{name}: a value is not finite"); }
         if (name == "foret-carres.bin") { var cells = MemoryMarshal.Cast<byte, float>(data); long most = items["foret.bin"].Bytes / 12, at = 0; if (cells.Length != 79 * 79 * 4) throw new InvalidDataException($"{name}: 79 by 79 squares expected"); for (int i = 0; i < cells.Length; i += 4) { if (cells[i] != at || !(cells[i + 1] >= 0) || cells[i + 1] > most || !float.IsFinite(cells[i + 2]) || !float.IsFinite(cells[i + 3])) throw new InvalidDataException($"{name}: a square points outside the forest"); at += (long)cells[i + 1]; } if (at != most) throw new InvalidDataException($"{name}: it does not match the forest"); }
         if (name.EndsWith("16f", StringComparison.Ordinal)) { foreach (var h in MemoryMarshal.Cast<byte, Half>(data)) if (!Half.IsFinite(h)) throw new InvalidDataException($"{name}: a value is not finite"); }
         return data;
@@ -79,8 +80,8 @@ internal sealed class Pack : IDisposable
 
     private static void Plain(FileSystemInfo f) { if ((f.Attributes & FileAttributes.ReparsePoint) != 0 || f.LinkTarget is not null) throw new InvalidDataException($"{f.FullName} is a link: place files must be plain files in plain folders"); }
 
-    /// <summary>The folder and every folder above it.</summary>
-    public static void PlainPath(DirectoryInfo folder) { for (var d = folder; d is not null; d = d.Parent) if (d.Parent is not null) Plain(d); }
+    /// <summary>The folder and every folder above it, those that are there.</summary>
+    public static void PlainPath(DirectoryInfo folder) { for (var d = folder; d is not null; d = d.Parent) if (d.Parent is not null && d.Exists) Plain(d); }
 
     private static FileStream OpenPlain(string folder, string name, long? bytes, long most)
     {

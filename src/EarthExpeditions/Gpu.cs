@@ -122,10 +122,10 @@ internal sealed unsafe class Gpu : IDisposable
     /// <summary>A buffer the app writes to and the GPU reads. In the GPU's own memory where it can be written to directly.</summary>
     public GpuBuffer MakeBuffer(int size, VkBufferUsageFlags usage)
     {
-        var bytes = new ByteSize((nuint)size); var buffer = Device.CreateBuffer(new VkBufferCreateInfo { Size = bytes, Usage = usage, SharingMode = VkSharingMode.Exclusive }, null); const VkMemoryPropertyFlags open = VkMemoryPropertyFlags.HostVisibleBit | VkMemoryPropertyFlags.HostCoherentBit; VkDeviceMemory memory;
+        using var held = new Held(); var bytes = new ByteSize((nuint)size); var buffer = held.Keep(Device.CreateBuffer(new VkBufferCreateInfo { Size = bytes, Usage = usage, SharingMode = VkSharingMode.Exclusive }, null), b => Device.DestroyBuffer(b, null)); const VkMemoryPropertyFlags open = VkMemoryPropertyFlags.HostVisibleBit | VkMemoryPropertyFlags.HostCoherentBit; VkDeviceMemory memory;
         try { memory = usage.HasFlag(VkBufferUsageFlags.TransferDstBit) ? Device.AllocateMemory(physical, buffer, open, null) : Device.AllocateMemory(physical, buffer, open | VkMemoryPropertyFlags.DeviceLocalBit, null); }
         catch (Exception e) when (e is not OutOfMemoryException) { memory = Device.AllocateMemory(physical, buffer, open, null); }
-        Device.BindBufferMemory(buffer, memory, ByteSize.Zero); return new(buffer, memory, (nint)(byte*)Device.MapMemory<byte>(new MapInfo(memory) { Region = new MapRegion { Size = bytes } }), size);
+        held.Keep(memory, m => Device.FreeMemory(m, null)); Device.BindBufferMemory(buffer, memory, ByteSize.Zero); var made = new GpuBuffer(buffer, memory, (nint)(byte*)Device.MapMemory<byte>(new MapInfo(memory) { Region = new MapRegion { Size = bytes } }), size); held.Release(); return made;
     }
     public GpuBuffer MakeBuffer<T>(ReadOnlySpan<T> data, VkBufferUsageFlags usage) where T : unmanaged { var bytes = MemoryMarshal.AsBytes(data); var b = MakeBuffer(Math.Max(bytes.Length, 16), usage); bytes.CopyTo(new Span<byte>((byte*)b.Mapped, bytes.Length)); return b; }
 
@@ -136,15 +136,16 @@ internal sealed unsafe class Gpu : IDisposable
         for (int i = 0; i < levels; i++) { int w = Math.Max(1, width >> i), h = Math.Max(1, height >> i); regions[i] = new() { BufferOffset = new ByteSize((nuint)offset), ImageSubresource = new VkImageSubresourceLayers { AspectMask = VkImageAspectFlags.ColorBit, MipLevel = i, LayerCount = 1 }, ImageExtent = new VkExtent3D { Width = w, Height = h, Depth = 1 } }; offset += (long)w * h * bytesPerPixel; }
         if (data.Length != offset) throw new InvalidDataException($"{name}: {data.Length} bytes, {offset} expected");
         var staging = MakeBuffer(data.Length, VkBufferUsageFlags.TransferSrcBit | VkBufferUsageFlags.TransferDstBit); data.CopyTo(new Span<byte>((byte*)staging.Mapped, data.Length));
+        using var held = new Held();
         try
         {
-            var image = Device.CreateImage(new VkImageCreateInfo { ImageType = VkImageType._2D, Format = format, Extent = new VkExtent3D { Width = width, Height = height, Depth = 1 }, MipLevels = levels, ArrayLayers = 1, Samples = VkSampleCountFlags._1Bit, Tiling = VkImageTiling.Optimal, Usage = VkImageUsageFlags.TransferDstBit | VkImageUsageFlags.SampledBit, SharingMode = VkSharingMode.Exclusive, InitialLayout = VkImageLayout.Undefined }, null);
-            var memory = Device.AllocateMemory(physical, image, VkMemoryPropertyFlags.DeviceLocalBit, null); Device.BindImageMemory(image, memory, ByteSize.Zero); var range = new VkImageSubresourceRange { AspectMask = VkImageAspectFlags.ColorBit, LevelCount = levels, LayerCount = 1 };
+            var image = held.Keep(Device.CreateImage(new VkImageCreateInfo { ImageType = VkImageType._2D, Format = format, Extent = new VkExtent3D { Width = width, Height = height, Depth = 1 }, MipLevels = levels, ArrayLayers = 1, Samples = VkSampleCountFlags._1Bit, Tiling = VkImageTiling.Optimal, Usage = VkImageUsageFlags.TransferDstBit | VkImageUsageFlags.SampledBit, SharingMode = VkSharingMode.Exclusive, InitialLayout = VkImageLayout.Undefined }, null), i => Device.DestroyImage(i, null));
+            var memory = held.Keep(Device.AllocateMemory(physical, image, VkMemoryPropertyFlags.DeviceLocalBit, null), m => Device.FreeMemory(m, null)); Device.BindImageMemory(image, memory, ByteSize.Zero); var range = new VkImageSubresourceRange { AspectMask = VkImageAspectFlags.ColorBit, LevelCount = levels, LayerCount = 1 };
             var cb = Device.AllocateCommandBuffer(new VkCommandBufferAllocateInfo { CommandPool = pools[0], Level = VkCommandBufferLevel.Primary }); cb.Begin(new VkCommandBufferBeginInfo { Flags = VkCommandBufferUsageFlags.OneTimeSubmitBit });
             cb.PipelineBarrier(VkPipelineStageFlags.TopOfPipeBit, VkPipelineStageFlags.TransferBit, VkDependencyFlags.None, [], [], [Turn(image, VkImageLayout.Undefined, VkImageLayout.TransferDstOptimal, default, VkAccessFlags.TransferWriteBit) with { SubresourceRange = range }]); cb.CopyBufferToImage(staging.Buffer, image, VkImageLayout.TransferDstOptimal, regions);
             cb.PipelineBarrier(VkPipelineStageFlags.TransferBit, VkPipelineStageFlags.VertexShaderBit | VkPipelineStageFlags.FragmentShaderBit, VkDependencyFlags.None, [], [], [Turn(image, VkImageLayout.TransferDstOptimal, VkImageLayout.ShaderReadOnlyOptimal, VkAccessFlags.TransferWriteBit, VkAccessFlags.ShaderReadBit) with { SubresourceRange = range }]); cb.End();
-            Device.WaitIdle(); var handle = cb.Handle; queue.Submit([new VkSubmitInfo { CommandBufferCount = 1, CommandBuffers = &handle }], default); Device.WaitIdle();
-            return new(image, memory, Device.CreateImageView(Seen(image, format, VkImageAspectFlags.ColorBit, VkImageViewType._2D, levels), null), offset);
+            Device.WaitIdle(); var handle = cb.Handle; queue.Submit([new VkSubmitInfo { CommandBufferCount = 1, CommandBuffers = &handle }], default); Device.WaitIdle(); Device.FreeCommandBuffers(pools[0], [cb]);
+            var made = new Texture(image, memory, Device.CreateImageView(Seen(image, format, VkImageAspectFlags.ColorBit, VkImageViewType._2D, levels), null), offset); held.Release(); return made;
         }
         finally { Drop(staging); }
     }

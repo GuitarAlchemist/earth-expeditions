@@ -33,7 +33,7 @@ try
     if (packed is not null && !start)
     {
         // signed packs are laid out once, whole or not at all, then read like any other place
-        var work = new AssetPacks.PackReserve(View.LocalPath(reserve), new AssetPacks.PackFolder(View.LocalPath(packed)), 1L << 30, [], packKey ?? throw new InvalidDataException("--packs needs --packs-key")).Make("gavarnie", []);
+        var work = new AssetPacks.PackReserve(View.PlainPath(reserve), new AssetPacks.PackFolder(View.LocalPath(packed)), 1L << 30, [], packKey ?? throw new InvalidDataException("--packs needs --packs-key")).Make("gavarnie", []);
         Console.WriteLine($"PACKS: {work.FilesWritten} files, {work.BytesWritten / 1048576} MB written, {work.TotalMs:0} ms"); pack = Path.Combine(reserve, "gavarnie");
     }
     using var files = start ? null : Pack.Open(pack, pinned); files?.Verify(); // all of it checked before any window or graphics memory

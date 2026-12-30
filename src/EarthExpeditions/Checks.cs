@@ -30,6 +30,12 @@ internal static class Checks
     private static void AllOrNothing(Report r)
     {
         int alive = 0; int Make(int i) { if (i == 3) throw new InvalidOperationException("no room"); alive++; return i; } bool passed = false; try { Whole.AllOrNone<int>([() => Make(1), () => Make(2), () => Make(3), () => Make(4)], _ => alive--); } catch (InvalidOperationException) { passed = true; } r.Say(passed && alive == 0, "a failure halfway gives everything back and is told"); r.Say(Whole.AllOrNone<int>([() => Make(1), () => Make(2)], _ => alive--).Length == 2 && alive == 2, "with no failure everything stays");
+        var order = new List<int>(); using (var h = new Held()) { for (int i = 0; i < 3; i++) h.Keep(i, order.Add); } r.Say(order is [2, 1, 0], "what is held is given back, newest first"); using (var h = new Held()) { h.Keep(9, order.Add); h.Release(); } r.Say(order.Count == 3, "what is released stays");
+        // light worked out aside: a jump throws away what was under way, and its failure
+        static bool Settle(Latest<int, string> w, out int ask, out string? made, out Exception? failure) { w.Wait(); return w.Take(out ask, out made, out failure); }
+        var work = new Latest<int, string>(); work.Ask(1, a => $"light {a}"); r.Say(Settle(work, out var ask, out var light, out _) && (ask, light) == (1, "light 1") && !work.Busy && !work.Take(out _, out _, out _), "a light still wanted is taken once, with the hour it was made for");
+        work.Ask(2, a => $"light {a}"); work.Jump(); r.Say(!Settle(work, out _, out light, out _) && light is null && !work.Busy, "a light passed over by a newer demand is thrown away"); work.Ask(3, a => $"light {a}"); r.Say(Settle(work, out ask, out light, out _) && light == "light 3", "the light asked for after a jump is taken");
+        work.Ask(4, _ => throw new InvalidOperationException("no room")); r.Say(Settle(work, out _, out light, out var failure) && light is null && failure is InvalidOperationException, "a light that fails is told, not hidden"); work.Ask(5, _ => throw new InvalidOperationException("no room")); work.Jump(); r.Say(!Settle(work, out _, out _, out failure) && failure is null, "a failure nobody waits for any more is not told");
     }
 
     private static void Sky(Report r)
@@ -97,11 +103,12 @@ internal static class Checks
         foreach (var n in Good().Files.Select(f => f.Name)) { Put(); Write(Good()); File.Delete(At(n)); r.Refused(() => Open(), $"{n} missing"); } Put(); Write(Good());
         using (var s = File.OpenWrite(At("masque-a.rgba8"))) s.SetLength(96); r.Refused(() => Open(), "a file cut short"); using (var s = File.OpenWrite(At("masque-a.rgba8"))) s.SetLength(104); r.Refused(() => Open(), "a file too long");
         Put(); using (var s = File.OpenWrite(At("masque-a.rgba8"))) { s.Position = 5; s.WriteByte(1); } r.Refused(() => Open(verify: true), "one byte changed, before any window"); r.Refused(() => Open(read: "masque-a.rgba8"), "one byte changed, on reading");
-        foreach (var h in new[] { float.NaN, float.PositiveInfinity, 1e9f }) { Put(); heights[7] = h; File.WriteAllBytes(At("hauteur.r32f"), Raw(heights)); Write(Good()); r.Refused(() => Open(read: "hauteur.r32f"), $"a height of {h}, even with its SHA-256"); heights[7] = 1500; }
+        foreach (var h in new[] { float.NaN, float.PositiveInfinity, 1e9f }) { Put(); heights[7] = h; File.WriteAllBytes(At("hauteur.r32f"), Raw(heights)); Write(Good()); r.Refused(() => Open(read: "hauteur.r32f"), $"a height of {h}, even with its SHA-256"); r.Refused(() => Open(verify: true), $"a height of {h}, before any window"); heights[7] = 1500; }
+        Put(); File.WriteAllBytes(At("arbres.f32"), [.. new byte[44], 0, 0, 0xC0, 0x7F]); Write(Good()); r.Refused(() => Open(verify: true), "a tree with no place, before any window");
         Put(); Write(Good()); File.WriteAllBytes(At("ciel-vu.rgba16f"), [.. new byte[70], 0, 0x7E]); Write(Good()); r.Refused(() => Open(read: "ciel-vu.rgba16f"), "a sky value that is no number"); Put(); Write(Good());
-        var way = Path.Combine(room.FullName, "way"); string[] links = ["a link in place of a file", "a link among the folders above", "pictures sent through a link"];
-        try { Directory.CreateSymbolicLink(way, room.FullName); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { foreach (var l in links) r.NotRun($"refused: {l}", "links cannot be made here"); return; }
-        r.Refused(() => Pack.Open(Path.Combine(way, "pack"), false, small), links[1]); r.Refused(() => View.CaptureFolder(Path.Combine(way, "shots"), ["a"]), links[2]); Directory.Delete(way);
+        var way = Path.Combine(room.FullName, "way"); string[] links = ["a link in place of a file", "a link among the folders above", "pictures sent through a link", "packs laid out through a link"]; const string untouched = "nothing was written through the refused link";
+        try { Directory.CreateSymbolicLink(way, room.FullName); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { foreach (var l in links) r.NotRun($"refused: {l}", "links cannot be made here"); r.NotRun(untouched, "links cannot be made here"); return; }
+        r.Refused(() => Pack.Open(Path.Combine(way, "pack"), false, small), links[1]); r.Refused(() => View.CaptureFolder(Path.Combine(way, "shots"), ["a"]), links[2]); r.Refused(() => View.PlainPath(Path.Combine(way, "reserve")), links[3]); r.Say(!Directory.Exists(Path.Combine(room.FullName, "shots")) && !Directory.Exists(Path.Combine(room.FullName, "reserve")), untouched); Directory.Delete(way);
         var moved = At("moved"); File.Move(At("hauteur.r32f"), moved); File.CreateSymbolicLink(At("hauteur.r32f"), moved); r.Refused(() => Open(), links[0]); File.Delete(At("hauteur.r32f")); File.Move(moved, At("hauteur.r32f"));
     }
 

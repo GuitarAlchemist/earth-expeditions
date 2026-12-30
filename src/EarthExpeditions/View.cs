@@ -63,10 +63,13 @@ internal sealed record View
         if (OperatingSystem.IsWindows() && Path.GetPathRoot(full) is { Length: > 0 } root && new DriveInfo(root).DriveType == DriveType.Network) throw new InvalidDataException($"Not a local path: {path}"); return full;
     }
 
+    /// <summary>A folder about to be made or written to: a local path with no link in it, looked at before anything is written.</summary>
+    public static string PlainPath(string path) { var full = LocalPath(path); Pack.PlainPath(new(full)); return full; }
+
     /// <summary>Makes the capture folder and refuses it if a link stands there or if any picture already does.</summary>
     public static string CaptureFolder(string path, IEnumerable<string> names)
     {
-        var folder = new DirectoryInfo(LocalPath(path)); folder.Create(); Pack.PlainPath(folder);
+        var folder = new DirectoryInfo(PlainPath(path)); folder.Create(); Pack.PlainPath(folder);
         foreach (var n in names) { CheckName(n); if (Path.Exists(Path.Combine(folder.FullName, n + ".png"))) throw new InvalidDataException($"{n}.png is already in {path}: nothing is overwritten"); } return folder.FullName;
     }
 
