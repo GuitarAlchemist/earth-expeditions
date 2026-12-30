@@ -77,3 +77,5 @@ Views in a `--views` file carry a legal hour in France: `2026-07-05T13:45`. The 
 Relief, aerial photograph and land cover: IGN, Licence Ouverte 2.0. Relief outside France: Copernicus DEM. Engine: BRUTAL, copyright (c) 2024 Ahwoo Limited. The details are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 No licence has been chosen yet for this repository's own code: all rights reserved until then; it may be read, not reused. The parts taken from elsewhere keep theirs.
+
+[Planetary → Earth improvement guide](docs/PLANETARY-EARTH-TRANSFER.md): incremental terrain, telescope, Slang, material and SDK transfer.
