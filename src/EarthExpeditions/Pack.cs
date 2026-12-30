@@ -11,13 +11,19 @@ internal sealed class Pack : IDisposable
 {
     public const int Format = 1, ManifestLimit = 64 * 1024; public const long Budget = 1L << 30;
     /// <summary>SHA-256 of the manifest this version was tried with. Another manifest is refused unless the visitor asks for it by --unpinned-pack.</summary>
-    public const string Pinned = "565aff745a1b5eeeba9a3a97932fbc79a51994a4909aa3938cd306f9c589fde0";
+    public const string Pinned = "565aff745a1b5eeeba9a3a97932fbc79a51994a4909aa3938cd306f9c589fde0", PinnedStarter = "1ba8e274ae36a79e41939d272e2ee7d6126279281e9f9dc3b593cfafb21b0ca8";
 
     /// <summary>The one place this version shows, and the frame its numbers are in. Another place, or the same in another frame, would be drawn wrongly.</summary>
     public const string Place = "Cirque de Gavarnie", Frame = "Lambert-93, altitudes NGF-IGN69 en France, EGM2008 hors de France ; centre 452500, 6182500";
 
     public sealed record Item(string Name, long Bytes, string Sha256, string Origin, string[] Sources);
-    public sealed record Manifest(int Format, string Place, string Frame, Item[] Files, Dictionary<string, string> Sources);
+    /// <param name="Edition">Nothing for the whole place, "starter" for the light one: it holds fewer far leaves and no <see cref="Extra"/>, and the screen says so.</param>
+    public sealed record Manifest(int Format, string Place, string Frame, Item[] Files, Dictionary<string, string> Sources, string? Edition = null);
+    public const string StarterEdition = "starter";
+    /// <summary>A starter place keeps every leaf spot this near to Bellevue, and this share of them beyond. The scene draws those larger, as it does far away.</summary>
+    public const float StarterReach = 900, StarterShare = 0.25f; public static float Density(bool starter, float x, float y) => starter && new System.Numerics.Vector2(x - View.First.X, y - View.First.Y).Length() >= StarterReach ? StarterShare : 1;
+    /// <summary>What a starter place leaves out. The map of photo grain has a channel that says where it can be trusted: without the file, nowhere.</summary>
+    public const string Extra = "detail.rgba8";
 
     /// <summary>What a pack must hold, and nothing else. The checks use a small one.</summary>
     public sealed record Contract((string Name, int Side, int Bytes, bool Reduced, string Origin)[] Known, (string Name, int Bytes, long Most, string Origin)[] Lists);
@@ -32,8 +38,8 @@ internal sealed class Pack : IDisposable
     /// <summary>Lists whose length the place decides: bytes per item and the most items accepted.</summary>
     public static readonly (string Name, int Bytes, long Most, string Origin)[] Lists = [("foret.bin", 12, 8_000_000, "derived"), ("foret-carres.bin", 16, 79 * 79, "derived"), ("arbres.f32", 16, 200_000, "derived"), ("eaux.f32", 16, 100_000, "derived")];
 
-    private readonly Dictionary<string, Item> items; private readonly Dictionary<string, FileStream> open; public string ManifestSha { get; }
-    private Pack(Dictionary<string, Item> items, Dictionary<string, FileStream> open, string sha) { this.items = items; this.open = open; ManifestSha = sha; }
+    private readonly Dictionary<string, Item> items; private readonly Dictionary<string, FileStream> open; public string ManifestSha { get; } public bool Starter { get; }
+    private Pack(Dictionary<string, Item> items, Dictionary<string, FileStream> open, string sha, bool starter) { this.items = items; this.open = open; (ManifestSha, Starter) = (sha, starter); }
     public void Dispose() { foreach (var f in open.Values) f.Dispose(); }
 
     private static readonly JsonSerializerOptions Strict = new() { PropertyNameCaseInsensitive = true, AllowDuplicateProperties = false, MaxDepth = 8, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow };
@@ -44,12 +50,13 @@ internal sealed class Pack : IDisposable
     {
         var (Known, Lists) = contract ?? new(Pack.Known, Pack.Lists); var root = new DirectoryInfo(Path.GetFullPath(folder)); if (!root.Exists) throw new InvalidDataException($"No place pack in {folder}. See packs/gavarnie/README.md."); PlainPath(root);
         byte[] raw; using (var file = OpenPlain(root.FullName, "pack.json", null, ManifestLimit)) raw = Whole(file, "pack.json"); var sha = Convert.ToHexStringLower(SHA256.HashData(raw));
-        if (pinned && sha != Pinned) throw new InvalidDataException($"pack.json is not the one this version was made for ({sha[..12]}, {Pinned[..Math.Min(12, Pinned.Length)]} expected). Add --unpinned-pack to use a pack you made yourself.");
+        if (pinned && sha != Pinned && sha != PinnedStarter) throw new InvalidDataException($"pack.json is not the one this version was made for ({sha[..12]}, {Pinned[..Math.Min(12, Pinned.Length)]} expected). Add --unpinned-pack to use a pack you made yourself.");
         Manifest m; try { m = JsonSerializer.Deserialize<Manifest>(raw, Strict) ?? throw new InvalidDataException("pack.json is empty"); } catch (JsonException e) { throw new InvalidDataException($"pack.json: {e.Message}", e); }
         if (m.Format != Format || m.Files is null || m.Sources is null || m.Files.Any(f => f is null)) throw new InvalidDataException($"pack.json: format {Format} expected");
         if (m.Place != Place) throw new InvalidDataException($"pack.json: this version shows {Place}, not {m.Place ?? "a place with no name"}"); if (m.Frame != Frame) throw new InvalidDataException("pack.json: its frame is not the one this place is drawn in");
         foreach (var (key, text) in m.Sources) if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(text)) throw new InvalidDataException($"pack.json: source {key} says nothing of where the data comes from");
         if (m.Sources.Keys.FirstOrDefault(s => !m.Files.Any(f => f.Sources?.Contains(s) == true)) is { } unused) throw new InvalidDataException($"pack.json: no file comes from {unused}");
+        if (m.Edition is not (null or StarterEdition)) throw new InvalidDataException($"pack.json: no edition is called {m.Edition}"); bool starter = m.Edition is not null; if (starter) Known = [.. Known.Where(k => k.Name != Extra)];
         var items = new Dictionary<string, Item>(StringComparer.Ordinal); long total = 0;
         foreach (var f in m.Files)
         {
@@ -61,7 +68,7 @@ internal sealed class Pack : IDisposable
         if (total > Budget) throw new InvalidDataException($"The pack holds {total} bytes, {Budget} at most"); foreach (var k in Known.Select(k => k.Name).Concat(Lists.Select(k => k.Name))) if (!items.ContainsKey(k)) throw new InvalidDataException($"pack.json: {k} is missing");
         // all of them there, plain and of the right size, or none is kept open
         var open = new Dictionary<string, FileStream>(StringComparer.Ordinal); try { foreach (var f in items.Values) open.Add(f.Name, OpenPlain(root.FullName, f.Name, f.Bytes, f.Bytes)); } catch { foreach (var f in open.Values) f.Dispose(); throw; }
-        return new(items, open, sha);
+        return new(items, open, sha, starter);
     }
 
     /// <summary>Every file read, hashed and looked through, before any window or graphics memory: whatever Read would refuse is refused here.</summary>
@@ -70,7 +77,7 @@ internal sealed class Pack : IDisposable
     /// <summary>One file, whole, checked against the manifest. Heights must also be numbers a mountain can have.</summary>
     public byte[] Read(string name)
     {
-        var item = items[name]; var data = Whole(open[name], name); if (Convert.ToHexStringLower(SHA256.HashData(data)) != item.Sha256) throw new InvalidDataException($"{name}: its SHA-256 is not the one listed");
+        if (Starter && name == Extra) return new byte[Expected(Known.First(k => k.Name == Extra))]; var item = items[name]; var data = Whole(open[name], name); if (Convert.ToHexStringLower(SHA256.HashData(data)) != item.Sha256) throw new InvalidDataException($"{name}: its SHA-256 is not the one listed");
         if (name.EndsWith(".r32f", StringComparison.Ordinal)) { foreach (var h in MemoryMarshal.Cast<byte, float>(data)) if (!(h is > -500 and < 9000)) throw new InvalidDataException($"{name}: a height is not a number of metres"); }
         if (name.EndsWith(".f32", StringComparison.Ordinal)) { foreach (var v in MemoryMarshal.Cast<byte, float>(data)) if (!float.IsFinite(v)) throw new InvalidDataException($"{name}: a value is not finite"); }
         if (name == "foret-carres.bin") { var cells = MemoryMarshal.Cast<byte, float>(data); long most = items["foret.bin"].Bytes / 12, at = 0; if (cells.Length != 79 * 79 * 4) throw new InvalidDataException($"{name}: 79 by 79 squares expected"); for (int i = 0; i < cells.Length; i += 4) { if (cells[i] != at || !(cells[i + 1] >= 0) || cells[i + 1] > most || !float.IsFinite(cells[i + 2]) || !float.IsFinite(cells[i + 3])) throw new InvalidDataException($"{name}: a square points outside the forest"); at += (long)cells[i + 1]; } if (at != most) throw new InvalidDataException($"{name}: it does not match the forest"); }

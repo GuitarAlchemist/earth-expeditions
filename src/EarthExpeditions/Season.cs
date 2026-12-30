@@ -23,8 +23,6 @@ internal sealed record Season(float SnowDay, float Leaves, float Autumn, float G
             Mist: (float)(0.06 + 0.94 * Math.Exp(-Math.Pow((h - 6.8) / 2.4, 2))) * Curve(y, (15, 0.6), (120, 0.8), (200, 0.35), (290, 1)));
     }
 
-    public static readonly (string Name, Moment When)[] Ready =
-    [
-        ("Hiver, matin", Moment.FromLegal(new(2026, 1, 28, 9, 45, 0))), ("Printemps, aube", Moment.FromLegal(new(2026, 5, 12, 7, 0, 0))), ("Été, midi", Moment.FromLegal(new(2026, 7, 5, 13, 45, 0))), ("Automne, fin de journée", Moment.FromLegal(new(2026, 10, 18, 16, 45, 0))),
-    ];
+    /// <summary>Winter morning, spring dawn, summer noon, late autumn afternoon: Texts.Season names them.</summary>
+    public static readonly Moment[] Ready = [Moment.FromLegal(new(2026, 1, 28, 9, 45, 0)), Moment.FromLegal(new(2026, 5, 12, 7, 0, 0)), Moment.FromLegal(new(2026, 7, 5, 13, 45, 0)), Moment.FromLegal(new(2026, 10, 18, 16, 45, 0))];
 }

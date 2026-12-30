@@ -16,5 +16,7 @@ internal static class Falls
         }
         return true;
     }
+    /// <summary>The middle of the first fall of the list, the Grande Cascade: halfway along the points it passes.</summary>
+    public static Vector3 Middle(ReadOnlySpan<Vector4> e) { int from = (int)e[3].X, count = (int)e[3].Y; var p = e[from + count / 2]; return new(p.X, p.Y, p.Z); }
     private static bool Count(float v, int least, int most) => v >= least && v <= most && v == MathF.Floor(v);
 }

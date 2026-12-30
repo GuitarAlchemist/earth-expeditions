@@ -14,7 +14,7 @@ internal static partial class PlaceChecks
     private const float SummitGap = 3, TreeLine = 2400;
     private static readonly string[] OnPlace = ["the pack opens", "the pack is the one this version was made for", "every file has its SHA-256", "every height is a number a mountain can have", "no hole: no metre lies 10 m under all its neighbours", "the origin mask says IGN or Copernicus, nothing between", "IGN covers the share the README gives, 91.5 %", "the step along the seam is the one the tools' README gives", "the seam between IGN and Copernicus", "the join between the near relief and the far one",
         .. Summits.Select(s => $"{s.Name} against its published altitude"), "no forest spot above the tree line", "no forest spot on bare rock", "no forest spot outside the laser survey", "no forest painted above the tree line", "every modelled tree stands on the map, under the tree line", "the share of sky seen lies between 0 and 1"];
-    private static readonly string[] OnGround = ["the eye stands above the ground in the app's first view and in the four seasons' view", "the four seasons light the real relief"];
+    private static readonly string[] OnGround = ["the eye stands above the ground in the app's first view and in the four seasons' view", "the four seasons light the real relief", "from Bellevue, the telescope meets the Grande Cascade", "from Bellevue to the Grande Cascade, one hit at every power", "above the cirque, a ray in the sky meets nothing"];
 
     public static string? Run(Report r, string? folder)
     {
@@ -26,7 +26,7 @@ internal static partial class PlaceChecks
             try { pack = Pack.Open(folder, pinned: false); } catch (InvalidDataException e) { r.Say(false, OnPlace[0], e.Message); r.NotRun(OnPlace[1], "the pack does not open"); r.NotRun(OnPlace[2], "the pack does not open"); return; }
             r.Say(true, OnPlace[0]); r.Say(pack.ManifestSha == Pack.Pinned, OnPlace[1], pack.ManifestSha[..12]); try { pack.Verify(); sound = true; r.Say(true, OnPlace[2]); } catch (InvalidDataException e) { r.Say(false, OnPlace[2], e.Message); }
         });
-        using (pack) { if (sound) { Ground? ground = null; r.Part(1, "place", () => ground = Relief(r, pack!)); r.Part(2, "ground", () => Standing(r, ground!)); } else Skip("the pack is not sound: nothing in it is believed", 3); return pack?.ManifestSha; }
+        using (pack) { if (sound) { Ground? ground = null; r.Part(1, "place", () => ground = Relief(r, pack!)); r.Part(2, "ground", () => Standing(r, ground!, Falls.Middle(MemoryMarshal.Cast<byte, System.Numerics.Vector4>(pack!.Read("eaux.f32"))))); } else Skip("the pack is not sound: nothing in it is believed", 3); return pack?.ManifestSha; }
     }
 
     private static Ground Relief(Report r, Pack pack)
@@ -59,10 +59,12 @@ internal static partial class PlaceChecks
         var sky = MemoryMarshal.Cast<byte, Half>(pack.Read("ciel-vu.rgba16f")); bool part = true; for (int i = 0; i < sky.Length; i += 4) part &= (float)sky[i] is >= 0 and <= 1; r.Say(part, OnPlace[19]); return ground;
     }
 
-    private static void Standing(Report r, Ground ground)
+    private static void Standing(Report r, Ground ground, System.Numerics.Vector3 cascade)
     {
-        View[] views = [View.First, Baseline.Read().View]; r.Say(views.All(v => v.On(ground).Z - ground.Height(v.X, v.Y) is > 1.69f and < 1.71f), OnGround[0], string.Join(", ", views.Select(v => $"{v.On(ground).Z:0.0} m")));
-        var lights = Season.Ready.Select(s => Lighting.Make(ground, s.When, 1, 5)).ToArray(); r.Say(lights.All(l => l is { Moonlit: false, SunHeight: > 0 } && l.Shade.All(Half.IsFinite) && l.Bounce.All(Half.IsFinite) && l.White.X > 0 && float.IsFinite(l.White.X + l.White.Y + l.White.Z)), OnGround[1], string.Join(", ", lights.Select((l, i) => $"{Season.Ready[i].Name}: {l.Lit * 100:0} % of the ground in the sun")));
+        var plateau = View.First.On(ground); float far = (cascade - plateau.Eye).Length(); var axis = Scope.Towards(plateau, cascade); var hit = Scope.Range(ground, axis); r.Say(Scope.Sees(ground, plateau, cascade) && hit.Hit && MathF.Abs(hit.Metres - far) < 15 && hit.Pitch == 1, OnGround[2], $"azimuth {Scope.North(axis):0.0}, elevation {axis.El:+0.0;-0.0}, {hit.Metres:0} m to the rock, {far:0} m to the middle of the fall; useful limit x {Scope.Useful(62, 16f / 9, hit):0}");
+        var glass = new Scope(); glass.Open(plateau); var seen = new HashSet<(double, float, Scope.Sight)>(); for (int i = 0; i < 400; i++) { if (i == 60) glass.Past(); if (i % 9 == 0) glass.Turn(i < 200 ? 2 : -2); var v = glass.Look(axis, 1 / 60f, ground, 16f / 9); seen.Add((Scope.North(v), v.El, glass.Seen)); } r.Say(seen.Count == 1 && glass.Close(axis) == plateau, OnGround[3], "from 2 to 1000 and back, then the very same camera"); r.Say(!Scope.Range(ground, plateau with { El = 45 }).Hit, OnGround[4]);
+        View[] views = [.. View.Start, Baseline.Read().View]; r.Say(views.All(v => v.On(ground).Z - ground.Height(v.X, v.Y) is > 1.69f and < 1.71f), OnGround[0], string.Join(", ", views.Select(v => $"{v.On(ground).Z:0.0} m")));
+        var lights = Season.Ready.Select(s => Lighting.Make(ground, s, 1, 5)).ToArray(); r.Say(lights.All(l => l is { Moonlit: false, SunHeight: > 0 } && l.Shade.All(Half.IsFinite) && l.Bounce.All(Half.IsFinite) && l.White.X > 0 && float.IsFinite(l.White.X + l.White.Y + l.White.Z)), OnGround[1], string.Join(", ", lights.Select((l, i) => $"{Texts.Season(i)}: {l.Lit * 100:0} % of the ground in the sun")));
     }
 
     private static (float Middle, float Upper, float Most) Spread(List<float> v) { v.Sort(); return (v[v.Count / 2], v[(int)(v.Count * 0.95)], v[^1]); }
@@ -103,7 +105,7 @@ internal static partial class PlaceChecks
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "saison.glsl")); float[] Of(Regex e) => e.Match(text) is { Success: true } m ? [.. m.Groups.Values.Skip(1).Select(g => float.Parse(g.Value))] : throw new InvalidDataException("the snow's calendar is no longer written the way this check reads it");
         float[] first = Of(First()), last = Of(Last()); static float Day(float[] c, float z) { float t = Math.Clamp((z - c[2]) / (c[3] - c[2]), 0, 1); return c[0] + (c[1] - c[0]) * t * t * (3 - 2 * t); }
-        float Line(int i) { float day = Season.Of(Season.Ready[i].When).SnowDay; for (float z = 1300; z < 3300; z += 10) if (day >= Day(first, z) && day <= Day(last, z)) return z; return float.PositiveInfinity; }
+        float Line(int i) { float day = Season.Of(Season.Ready[i]).SnowDay; for (float z = 1300; z < 3300; z += 10) if (day >= Day(first, z) && day <= Day(last, z)) return z; return float.PositiveInfinity; }
         float w = Line(0), p = Line(1), s = Line(2), a = Line(3); r.Say(w < p && p < s && s < 3300, "on flat ground the snow line climbs from winter to spring to summer", $"{w:0}, {p:0} and {s:0} m; assumed dates, not measured"); r.Say(a > w, "in October the snow line is above that of winter", float.IsFinite(a) ? $"{a:0} m" : "none on flat ground; the old snow of the maps stays");
     }
 }

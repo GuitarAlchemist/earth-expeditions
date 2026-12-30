@@ -18,8 +18,8 @@ internal static class Splash
     /// <summary>The bytes that were checked, for the decoder: the file is never opened a second time.</summary>
     public static byte[] CheckedLogo(string? folder = null)
     {
-        var path = Path.Combine(folder ?? Path.Combine(AppContext.BaseDirectory, "branding"), LogoFile); if (!File.Exists(path)) throw new InvalidDataException($"The BRUTAL logo is missing: run tools/get-logo, then build again");
-        using var file = File.OpenRead(path); var bytes = file.Length > 1 << 20 ? [] : new byte[file.Length]; file.ReadExactly(bytes); return Convert.ToHexStringLower(SHA256.HashData(bytes)) == LogoSha ? bytes : throw new InvalidDataException("The BRUTAL logo is not the official file");
+        var path = Path.Combine(folder ?? Path.Combine(AppContext.BaseDirectory, "branding"), LogoFile); if (!File.Exists(path)) throw new InvalidDataException(Texts.Of("Le logo BRUTAL manque : lancer tools/get-logo, puis reconstruire", "The BRUTAL logo is missing: run tools/get-logo, then build again"));
+        using var file = File.OpenRead(path); var bytes = file.Length > 1 << 20 ? [] : new byte[file.Length]; file.ReadExactly(bytes); return Convert.ToHexStringLower(SHA256.HashData(bytes)) == LogoSha ? bytes : throw new InvalidDataException(Texts.Of("Le logo BRUTAL n'est pas le fichier officiel", "The BRUTAL logo is not the official file"));
     }
 
     /// <summary>False if the visitor closed the window meanwhile.</summary>
@@ -29,7 +29,7 @@ internal static class Splash
         {
             var clock = Stopwatch.StartNew(); var counter = new ShownTime(); const double whole = Still + 2 * Fade;
             while (counter.Seconds < whole) { Glfw.PollEvents(); if (window.ShouldClose) return false; double s = counter.Seconds; words.Clear(); Screens.Framework(words, gpu.Size, (float)Math.Clamp(Math.Min(s / Fade, (whole - s) / Fade), 0, 1)); bool shown = gpu.Ready() && gpu.Draw(null, words.Draw, null); counter.Frame(clock.Elapsed.TotalSeconds, shown); if (!shown) Thread.Sleep(10); }
-            Console.WriteLine($"BRUTAL logo shown, {Still} s still");
+            Console.WriteLine(Texts.Of($"Logo BRUTAL montré, {Still} s sans bouger", $"BRUTAL logo shown, {Still} s still"));
         }
         words.Clear(); Screens.Loading(words, gpu.Size); if (gpu.Ready()) gpu.Draw(null, words.Draw, null); return true;
     }

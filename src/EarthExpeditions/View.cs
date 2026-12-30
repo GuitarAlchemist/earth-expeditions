@@ -18,7 +18,7 @@ internal sealed record View
     public float Fov { get; init; } = 60;
     /// <summary>French legal time, summer time included.</summary>
     public string? Date { init => When = Moment.Parse(value); }
-    [System.Text.Json.Serialization.JsonIgnore] public Moment When { get; init; } = Season.Ready[2].When;
+    [System.Text.Json.Serialization.JsonIgnore] public Moment When { get; init; } = Season.Ready[2];
     public float Trouble { get; init; } = 1;
     /// <summary>0: chosen from the light. Clarte then moves it, in stops.</summary>
     public float Exposition { get; init; }
@@ -33,6 +33,8 @@ internal sealed record View
     /// <summary>A share from 0 to 1 per brick; missing ones are on.</summary>
     public float[] Briques { get; init; } = [];
     public bool Mots { get; init; }
+    /// <summary>In a capture: shows the keys too, as a live visit does.</summary>
+    public bool Aide { get; init; }
     /// <summary>Power of the telescope for this picture; 0: no telescope. In a view file it may go past the useful limit, and the words say so.</summary>
     public float Lunette { get; init; }
     private const long FileLimit = 1 << 20; private const int Most = 256;
@@ -75,8 +77,9 @@ internal sealed record View
         foreach (var n in names) { CheckName(n); if (Path.Exists(Path.Combine(folder.FullName, n + ".png"))) throw new InvalidDataException($"{n}.png is already in {path}: nothing is overwritten"); } return folder.FullName;
     }
 
-    /// <summary>Where the app starts.</summary>
-    public static readonly View First = new() { Nom = "bellevue", X = 720, Y = 2060, Az = 178.7f, El = 8, Fov = 62, Mots = true };
+    /// <summary>Where the app starts: the plateau de Bellevue, facing the cirque. Then the place of a known photograph, lower in the valley.</summary>
+    public static readonly View First = new() { Nom = "bellevue", X = -281, Y = 1824, Az = 160, El = 6, Fov = 62, Mots = true };
+    public static readonly View[] Start = [First, new() { Nom = "vallee", X = 720, Y = 2060, Az = 178.7f, El = 8, Fov = 62, Mots = true }];
     /// <summary>On the ground, at the height of its eye, unless it gives a height of its own.</summary>
     public View On(Ground ground) => this with { Z = Z != 0 ? MathF.Max(Z, ground.Height(X, Y) + 0.3f) : ground.Height(X, Y) + Oeil };
     /// <summary>What turns sideways and upward over forward into half pictures. Fov is the whole width.</summary>

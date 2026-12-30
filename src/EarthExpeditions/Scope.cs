@@ -31,7 +31,17 @@ internal sealed class Scope
     public void Turn(float steps) { if (Active && float.IsFinite(steps)) wanted = (float)Math.Clamp(Math.Min(wanted, Roof) * Math.Pow(Step, Math.Clamp(steps, -64, 64)), Least, Roof); }
     public void Past() { if (Active) Beyond = !Beyond; }
     private float Roof => Beyond ? Most : Math.Max(Least, Limit);
-    public bool AtLeast => wanted <= Least;
+    /// <summary>One more notch back closes the telescope. True as soon as nothing smaller can be asked for, even where the useful limit is itself the least.</summary>
+    public bool AtLeast => Math.Min(wanted, Roof) <= Least;
+
+    /// <summary>Azimuth of the axis from true north, 0 to 360.</summary>
+    public static double North(View v) => ((v.Az - Moment.GridTurn) % 360 + 360) % 360;
+
+    /// <summary>Aims the axis at a point of the place, from where the eye is.</summary>
+    public static View Towards(View v, Vector3 point) { var d = point - v.Eye; double flat = Math.Sqrt((double)d.X * d.X + (double)d.Y * d.Y); return v with { Az = (float)(Math.Atan2(d.X, d.Y) * 180 / Math.PI), El = (float)(Math.Atan2(d.Z, flat) * 180 / Math.PI) }; }
+
+    /// <summary>True when the bare relief leaves the way to the point open, to within a few metres of the point itself.</summary>
+    public static bool Sees(Ground ground, View v, Vector3 point) { float far = (point - v.Eye).Length(); var seen = Range(ground, Towards(v, point)); return !seen.Hit || seen.Metres > far - 15; }
 
     /// <summary>The higher the power, the slower the aim: a target never jumps.</summary>
     public View Aim(View v, float right, float up)

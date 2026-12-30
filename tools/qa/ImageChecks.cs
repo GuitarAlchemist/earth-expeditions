@@ -22,7 +22,7 @@ internal static class ImageChecks
 
     public static void Run(Report r, string? images, string? baseline)
     {
-        r.Part(3, "comparison", () => Itself(r)); Baseline? b = null; r.Part(3, "baseline", () => { b = Baseline.Read(); r.Say(b.Seasons.Select(s => Moment.Parse(s.Date).Utc).ToHashSet().SetEquals(Season.Ready.Select(s => s.When.Utc)), "the reference pictures are the app's own four seasons, at their hours, by one camera"); }); if (b is null) return;
+        r.Part(3, "comparison", () => Itself(r)); Baseline? b = null; r.Part(3, "baseline", () => { b = Baseline.Read(); r.Say(b.Seasons.Select(s => Moment.Parse(s.Date).Utc).ToHashSet().SetEquals(Season.Ready.Select(s => s.Utc)), "the reference pictures are the app's own four seasons, at their hours, by one camera"); }); if (b is null) return;
         foreach (var s in b.Seasons) r.Part(3, s.Name, () => One(r, b, s, images, baseline));
         r.Part(3, "pictures", () => { r.NotRun("no shimmer and no seam while the eye moves", "it needs pictures that follow each other"); });
     }
