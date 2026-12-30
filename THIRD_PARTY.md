@@ -27,6 +27,10 @@ Notices of the native parts, copied from the packages: [LICENSES/BRUTAL](LICENSE
 
 `src/EarthExpeditions/ui/letters.png` is drawn from DejaVu Sans ([licence](LICENSES/DejaVu.txt)) by `tools/letters.py`. No font file is included.
 
+## Bright stars
+
+`src/EarthExpeditions/shaders/etoiles.glsl` holds the place, brightness and colour class of 108 stars, written by `tools/gavarnie/etoiles.py` from [PyEphem](https://github.com/brandon-rhodes/pyephem) 4.2.1 (MIT, copyright Elwood Downey and Brandon Rhodes, [licence](LICENSES/PyEphem-MIT.txt)), which takes them from the Hipparcos catalogue (ESA, 1997). The program does not use PyEphem itself. Fainter stars and the Milky Way are drawn, not surveyed.
+
 ## Place data, not in this repository
 
 Every map of a place names its sources in its `pack.json`, and says whether it is a survey or made from one.
