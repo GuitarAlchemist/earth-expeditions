@@ -31,7 +31,7 @@ void pose(float3 a, float3 b, float ra, float rb, int s, float3 teinte, float de
     {
         int s = sommet % 6, j = sommet / 6; float4 a = A[copie]; float d = length(a.xy - C.oeil.xy); if (d > P.d.z || d < P.d.y) return sortie; float3 pied = float3(a.xy, solA(a.xy) - 0.2); float al = hasard(int3(int2(a.xy * 10.0), 3)), h = a.z; bool feu = a.w > 3.5; if (h < 2.5) return sortie;
         float2 bat = (float2(hasard(int3(int2(a.xy * 10.0), 5)), hasard(int3(int2(a.xy * 10.0), 6))) - 0.5) * (feu ? 0.12 : 0.02) * h; float haut = feu ? 0.82 : 0.97, t0 = float(j) / 5.0, t1 = float(j + 1) / 5.0; float3 q0 = pied + float3(bat * t0 * (1.0 - t0) * 2.0, h * haut * t0), q1 = pied + float3(bat * t1 * (1.0 - t1) * 2.0, h * haut * t1); float r = 0.012 * h + 0.03;
-        pose(q0, q1, r * (1.0 - 0.9 * t0) * (j == 0 ? 1.35 : 1.0), r * (1.0 - 0.9 * t1), s, (feu ? HETRE : SAPIN) * (0.75 + 0.5 * al), max(h * t0, 0.3), (1.0 - t0) * h * 0.2, pied, sortie, position); return sortie;
+        pose(q0, q1, r * (1.0 - 0.9 * t0) * (j == 0 ? 1.35 : 1.0), r * (1.0 - 0.9 * t1), s, (feu ? HETRE : SAPIN) * (0.75 + 0.5 * al), max(h * t0, 0.3), (1.0 - t0) * h * 0.2, float3(a.xy, pied.z + 0.2), sortie, position); return sortie;
     }
     int N = 7, i = P.c.x + sommet / (N * 6), j = (sommet / 6) % N, s = sommet % 6; Tache k = tache(i); if (k.genre == 2u) return sortie; float d = length(k.p - C.oeil.xyz); if (d < P.d.y || d > P.d.z * (0.8 + 0.2 * k.h)) return sortie;
     float3 teinte = (k.genre == 1u ? HETRE : SAPIN) * (0.7 + 0.6 * k.h);

@@ -4,7 +4,10 @@ using EarthExpeditions.Qa;
 
 // earth-qa [--place DIR] [--images DIR [--baseline DIR] [--renderer software|simulated]] [--commit SHA] --receipt FILE
 // earth-qa --describe DIR     the "seasons" part of baseline.json, for pictures that become the new baseline
-CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; if(args is ["--shader-pair-self-check"])return ImageChecks.PairSelfCheck(); string? place = null, images = null, baseline = null, renderer = null, commit = null, receipt = null, describe = null;bool shaderPair=false;string? slangPins=null,glslPins=null;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if(args is ["--weather-pair-self-check"])return ImageChecks.WeatherSelfCheck();
+if(args.Length>0&&(args[0] is "--weather-pair" or "--weather-water-crop"))return ImageChecks.WeatherCommand(args[0],args[1..]);
+if(args is ["--shader-pair-self-check"])return ImageChecks.PairSelfCheck(); string? place = null, images = null, baseline = null, renderer = null, commit = null, receipt = null, describe = null;bool shaderPair=false;string? slangPins=null,glslPins=null;
 for (int i = 0; i < args.Length; i++)
     switch (args[i])
     {

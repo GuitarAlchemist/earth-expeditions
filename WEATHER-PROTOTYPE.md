@@ -69,3 +69,60 @@ executed shader arithmetic.
    executable, module-set, pack hashes, driver and resolution.
 5. Native proof still HOLD until both visual review and the above measurement.
    User can return to old visuals by restarting without --weather.
+## Native same-backend evidence (separate from GLSL migration QA)
+
+Prepare a reviewed plain JSON views file with six uniquely named views in this
+exact order, Temps 0, 1, 4, 12, 30, 0. All other values (camera including
+requested eye height, astronomical UTC, telescope, old brick flags, haze,
+exposure, and so forth) must be the same, weather absent, Mots/Aide false.
+Capture 3840x2160, MSAA 4, same explicit language, same verified pack and adapter.
+The final t=0 capture is an actual return after other times, not a copied file.
+Use old Slang baseline executable e4b1bcd7 and the exact reviewed candidate
+executable; independently emit their module receipts before rendering.
+
+A region JSON is an object with 2-32 named [left, top, right, bottom] boxes in
+4K pixel coordinates, minimum 32x32, chosen independently before comparisons.
+Use meaningful sky, vegetation, terrain and waterfall regions where visible.
+The tool checks all receipt settings and actual PNG hashes; no weakening of the
+GLSL versus Slang checker. On Windows run from repository root (example):
+
+    dotnet run --project tools/qa -c Release -- --weather-pair --place PACK --views VIEWS.json --regions REGIONS.json --lang fr --old-off OLD --new-off OFF --on ON --return-off RETURN --old-pins OLD-PINS.json --new-pins NEW-PINS.json --receipt WEATHER.json
+
+Capture OLD and OFF with identical VIEWS.json (no switch), ON with the same
+views plus --weather, RETURN after the ON run with the same candidate and
+weather OFF. The actual exact same-clock return must have pixel-identical RGBA
+to its own first clock-zero frame. OFF/RETURN exact across all six frames.
+Old/new OFF must meet prior SSIM/region/mean-colour thresholds plus full image
+mean absolute RGB <=1/255. ON is deliberately not required to equal OFF:
+signed RGB difference measured for each time, with visible effect and temporal
+variation required. Inspect both images and full motion; no still comparison
+proves GPU performance or excludes temporal shimmer.
+
+### Water depth/crop oracle
+
+The existing water pipeline uses Vulkan depth test GreaterOrEqual and depth
+writes OFF; the underlying surveyed terrain is drawn first. The depth attachment
+is not stored for readback. The particle centre remains clamped to terrain, but
+a billboard quad can cross a surface and its proxy texture is not physical
+liquid. Do not distort vertices just to hide this. The actual visibility gate
+uses the native terrain raster depth plus independently specified crop boxes.
+
+For each near, far, oblique and 19x impact view, produce (on the same exact
+candidate) matching weather ON and weather ON/no waterfall captures across the
+same six clock values. For the no-water views copy the same original plan and
+set only Briques[8]=0; retain --weather. The comparator references the original
+plan and accepts exactly this change. Mark water-* regions on visible water;
+mark forbidden-* boxes on independently verified terrain behind/below the
+waterfall/spray and outside the existing wet-rock shading footprint. Mark at
+least one of each. Avoid ambiguous pixels rather than changing boxes after
+review. No-water also disables the existing wet-rock shading, so it is not a
+pure particle isolation outside those restricted forbidden boxes. Native
+occlusion proof is limited to those areas; the whole image and the original
+crop frames must be visually inspected for halos, seams and terrain clipping.
+
+    dotnet run --project tools/qa -c Release -- --weather-water-crop --place PACK --views VIEWS.json --regions WATER-REGIONS.json --lang fr --on ON --no-water DRY --new-pins NEW-PINS.json --receipt WATER.json
+
+The forbidden crop must have maximum channel gap <=1/255 and the visible
+water crop a mean gap >=0.1/255 per frame. Failing a crop is RED; no depth or
+physical certification is inferred from passing. Existing GPU/pilot scene
+and all terrain data are untouched.
