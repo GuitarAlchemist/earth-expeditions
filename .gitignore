@@ -13,3 +13,4 @@ obj/
 /packs/**/*.rgba16f
 /packs/**/*.r8
 /captures/
+/earth-qa-receipt*.json

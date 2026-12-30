@@ -70,6 +70,12 @@ internal sealed record View
         foreach (var n in names) { CheckName(n); if (Path.Exists(Path.Combine(folder.FullName, n + ".png"))) throw new InvalidDataException($"{n}.png is already in {path}: nothing is overwritten"); } return folder.FullName;
     }
 
+    /// <summary>Where the app starts.</summary>
+    public static readonly View First = new() { Nom = "bellevue", X = 720, Y = 2060, Az = 178.7f, El = 8, Fov = 62, Mots = true };
+    /// <summary>On the ground, at the height of its eye, unless it gives a height of its own.</summary>
+    public View On(Ground ground) => this with { Z = Z != 0 ? Z : ground.Height(X, Y) + Oeil };
+    /// <summary>What turns sideways and upward over forward into half pictures. Fov is the whole width.</summary>
+    public (float X, float Y) Focal(int width, int height) { float x = 1f / MathF.Tan(Fov * MathF.PI / 360f); return (x, x * width / height); }
     public Vector3 Eye => new(X, Y, Z);
     public (Vector3 Right, Vector3 Up, Vector3 Ahead) Axes()
     {

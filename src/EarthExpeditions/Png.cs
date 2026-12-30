@@ -25,30 +25,30 @@ internal static class Png
         BinaryPrimitives.WriteUInt32BigEndian(word, ~crc); file.Write(word);
     }
 
-    /// <summary>8-bit RGBA only, not interlaced: what the official logo files are. Anything else is refused.</summary>
+    /// <summary>8-bit RGBA, what the official logo files are, or RGB, what Save writes; not interlaced. Anything else is refused.</summary>
     public static (byte[] Rgba, int Width, int Height) Load(byte[] file, string path)
     {
-        int at = 8, width = 0, height = 0; using var packed = new MemoryStream();
+        int at = 8, width = 0, height = 0, n = 4; using var packed = new MemoryStream();
         while (at < file.Length)
         {
             int length = at + 12 <= file.Length ? BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at)) : -1; if (length < 0 || length > file.Length - at - 12) throw new InvalidDataException($"{path}: cut short"); var type = Encoding.ASCII.GetString(file, at + 4, 4); var data = file.AsSpan(at + 8, length);
-            if (type == "IHDR") { width = BinaryPrimitives.ReadInt32BigEndian(data); height = BinaryPrimitives.ReadInt32BigEndian(data[4..]); if (data[8] != 8 || data[9] != 6 || data[12] != 0) throw new InvalidDataException($"{path}: 8-bit RGBA expected"); }
+            if (type == "IHDR") { width = BinaryPrimitives.ReadInt32BigEndian(data); height = BinaryPrimitives.ReadInt32BigEndian(data[4..]); if (data[8] != 8 || data[9] is not (2 or 6) || data[12] != 0) throw new InvalidDataException($"{path}: 8-bit RGB or RGBA expected"); n = data[9] == 2 ? 3 : 4; }
             if (type == "IDAT") packed.Write(data);
             at += 12 + length;
         }
-        packed.Position = 0; int stride = width * 4; var raw = new byte[(stride + 1) * height]; using (var zlib = new ZLibStream(packed, CompressionMode.Decompress)) zlib.ReadExactly(raw);
+        packed.Position = 0; int stride = width * n; var raw = new byte[(stride + 1) * height]; using (var zlib = new ZLibStream(packed, CompressionMode.Decompress)) zlib.ReadExactly(raw);
         var image = new byte[stride * height];
         for (int y = 0; y < height; y++)
         {
             int filter = raw[y * (stride + 1)];
             for (int i = 0; i < stride; i++)
             {
-                int left = i >= 4 ? image[y * stride + i - 4] : 0, up = y > 0 ? image[(y - 1) * stride + i] : 0, corner = i >= 4 && y > 0 ? image[(y - 1) * stride + i - 4] : 0;
+                int left = i >= n ? image[y * stride + i - n] : 0, up = y > 0 ? image[(y - 1) * stride + i] : 0, corner = i >= n && y > 0 ? image[(y - 1) * stride + i - n] : 0;
                 int p = left + up - corner, a = Math.Abs(p - left), b = Math.Abs(p - up), c = Math.Abs(p - corner);
                 int guess = filter switch { 0 => 0, 1 => left, 2 => up, 3 => (left + up) / 2, 4 => a <= b && a <= c ? left : b <= c ? up : corner, _ => throw new InvalidDataException(path) };
                 image[y * stride + i] = (byte)(raw[y * (stride + 1) + 1 + i] + guess);
             }
         }
-        return (image, width, height);
+        if (n == 4) return (image, width, height); var whole = new byte[width * height * 4]; for (int i = 0, k = 0; k < whole.Length; i += 3, k += 4) { image.AsSpan(i, 3).CopyTo(whole.AsSpan(k)); whole[k + 3] = 255; } return (whole, width, height);
     }
 }

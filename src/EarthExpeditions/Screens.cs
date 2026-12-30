@@ -13,20 +13,9 @@ internal static class Screens
     public static void Framework(Overlay o, (int Width, int Height) s, float alpha) => o.Logo(s.Width / 2f, s.Height / 2f, s.Width * 0.5f, alpha);
     public static void Loading(Overlay o, (int Width, int Height) s) { Centre(o, "Earth Expeditions", s.Width / 2f, s.Height * 0.42f, Unit(s) * 2.4f); Centre(o, "Cirque de Gavarnie", s.Width / 2f, s.Height * 0.50f, Unit(s) * 1.2f, 0.8f); }
 
-    public static readonly string[] CreditLines =
-    [
-        "Earth Expeditions, essai : Cirque de Gavarnie", "",
-        "Relief, photo aérienne et occupation du sol : IGN, LiDAR HD, BD ORTHO, CoSIA, Licence Ouverte 2.0",
-        "Relief hors de France : produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018",
-        "provided under COPERNICUS by the European Union and ESA; all rights reserved",
-        "Couleurs du 24 juin 2023 : contient des données Copernicus Sentinel modifiées", "",
-        "BRUTAL game development framework is Copyright (c) 2024 Ahwoo Limited.",
-        "Parties du moteur adaptées de GuitarAlchemist/ga-brutal, HallSlice (MIT). Lettres : DejaVu Sans.",
-        "Licences complètes : dossier LICENSES, NOTICE.txt et THIRD_PARTY.md, à côté du programme.",
-    ];
     public static void Credits(Overlay o, (int Width, int Height) s)
     {
-        float u = Unit(s), widest = CreditLines.Max(l => o.Measure(l, u)); if (widest > s.Width * 0.92f) u *= s.Width * 0.92f / widest; float y = s.Height / 2f - CreditLines.Length * u * 0.85f; foreach (var line in CreditLines) { o.Text(line, s.Width * 0.04f, y, u); y += u * 1.7f; }
+        float u = Unit(s), widest = Credit.Lines.Max(l => o.Measure(l, u)); if (widest > s.Width * 0.92f) u *= s.Width * 0.92f / widest; float y = s.Height / 2f - Credit.Lines.Length * u * 0.85f; foreach (var line in Credit.Lines) { o.Text(line, s.Width * 0.04f, y, u); y += u * 1.7f; }
     }
 
     public static void Status(Overlay o, (int Width, int Height) s, View v, Lighting l, bool help)

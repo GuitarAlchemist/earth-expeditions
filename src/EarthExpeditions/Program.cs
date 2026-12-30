@@ -27,8 +27,8 @@ for (int i = 0; i < args.Length; i++)
     }
 try
 {
-    if (check) return Checks.Run();
-    View[] views = viewsPath is null ? [new() { Nom = "bellevue", X = 720, Y = 2060, Az = 178.7f, El = 8, Fov = 62, Mots = true }] : View.Load(viewsPath);
+    if (check) return EngineChecks.Run();
+    View[] views = viewsPath is null ? [View.First] : View.Load(viewsPath);
     if (capture is not null) capture = View.CaptureFolder(capture, start ? ["logo", "credits"] : views.Select(v => v.Nom));
     if (packed is not null && !start)
     {
@@ -50,7 +50,7 @@ try
         // the framework's logo comes first, whole and still long enough to be read, before the place loads
         if (!Splash.Show(window, gpu, words, hidden: capture is not null && Splash.MayHide)) return 0;
         using var scene = new Scene(gpu, files!); Console.WriteLine($"GPU {gpu.Name}, {(int)gpu.Samples} samples; {scene.MapBytes / 1048576} MB of maps");
-        View Stand(View v) => v with { Z = v.Z != 0 ? v.Z : scene.Ground.Height(v.X, v.Y) + v.Oeil };
+        View Stand(View v) => v.On(scene.Ground);
         bool Draw(View v, string? file, bool help) { words.Clear(); if (v.Mots) Screens.Status(words, gpu.Size, v, scene.Light, help); return gpu.Ready() && gpu.Draw((cb, slot) => scene.Draw(cb, slot, v), (cb, slot) => { scene.Develop(cb, slot, 1); words.Draw(cb, slot); }, file); }
         if (capture is not null)
         {

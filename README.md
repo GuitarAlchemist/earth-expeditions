@@ -30,6 +30,8 @@ dotnet run --project src/EarthExpeditions -c Release -- --check     # sans carte
 dotnet run --project src/EarthExpeditions -c Release -- --pack DOSSIER
 ```
 
+[tools/qa](tools/qa/README.md) rejoue ces contrôles, et d'autres sur le lieu et les images, sans les paquets BRUTAL ; il laisse un reçu qui dit aussi ce qui n'a pas été joué.
+
 Un lieu se charge par sa liste, `pack.json`. Chaque fichier doit y figurer avec sa taille et son SHA-256, contrôlés avant tout usage. La liste elle-même doit être celle de cette version ; pour un lieu préparé soi-même, ajouter `--unpinned-pack`.
 
 Les vues d'un fichier `--views` portent une heure légale française : `2026-07-05T13:45`. L'heure sautée au printemps est refusée ; l'heure vécue deux fois en automne demande `+02:00` ou `+01:00`. Une image déjà présente n'est jamais remplacée.

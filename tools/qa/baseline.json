@@ -1,0 +1,26 @@
+{
+  "made": "79ce734",
+  "renderer": "software (Mesa lavapipe), 4 samples per pixel: no graphics card",
+  "packManifestSha256": "9ea21d42bb1a68cdf8fbb914116c4780f634cdc1a8ca071de6b83088acb1307e",
+  "view": { "nom": "saisons", "x": -281, "y": 1824, "az": 160, "el": 6, "fov": 62 },
+  "width": 1400,
+  "height": 933,
+  "chosen": { "whole": 0.97, "region": 0.93, "colour": 4, "why": "Chosen, not derived. On these pictures, one snow region redrawn between two versions fell to 0.55-0.84 while the whole stayed at 0.98 in summer; a shift of one pixel gives 0.71; noise of 2 levels of 255 gives 0.99, and 0.96 in the sky. A picture 5 % darker keeps 0.998 and moves mean colours by 3 to 10." },
+  "regions": {
+    "cliffs": [270, 385, 630, 560],
+    "snow": [560, 215, 900, 320],
+    "vegetation": [935, 395, 1265, 505],
+    "sky": [420, 10, 1000, 140],
+    "meadow": [100, 850, 1300, 930]
+  },
+  "seasons": [
+    { "name": "ete", "date": "2026-07-05T13:45", "sha256": "3586ea360ec6811e7d060b29e0454f9f9769b0f648e290ac55cce2bcea5f96e9",
+      "colours": { "cliffs": [69.3, 79.3, 101.7], "snow": [117.5, 132.1, 157.4], "vegetation": [51.9, 62.6, 49.9], "sky": [97.2, 154.9, 207], "meadow": [97.3, 112.9, 48.5] } },
+    { "name": "automne", "date": "2026-10-18T16:45", "sha256": "b22398cfcecc7ccea0abec61bd9390dd53d09e68fefec9241cf59e1be73e608c",
+      "colours": { "cliffs": [34.5, 56.3, 95.4], "snow": [84, 117.1, 157.4], "vegetation": [10.2, 20.1, 35], "sky": [159.2, 204.9, 232.8], "meadow": [166.2, 145.7, 91.9] } },
+    { "name": "hiver", "date": "2026-01-28T09:45", "sha256": "38306abaced6afef19997ac6479401e668fd2950263a9844cdb52724f20e2040",
+      "colours": { "cliffs": [72, 100.8, 134.6], "snow": [137.2, 158.3, 182], "vegetation": [77.8, 100, 120.7], "sky": [221.7, 236.8, 245.5], "meadow": [161.7, 198.4, 223.1] } },
+    { "name": "printemps", "date": "2026-05-12T07:00", "sha256": "b779da236a05960fea33a6b8362a4de87e3996da7b389a52660a5fd4ca494d83",
+      "colours": { "cliffs": [80.4, 99.6, 126.1], "snow": [151.5, 165.1, 181.5], "vegetation": [26.8, 34.1, 38.1], "sky": [221.1, 233.4, 242.4], "meadow": [24, 34, 23.3] } }
+  ]
+}

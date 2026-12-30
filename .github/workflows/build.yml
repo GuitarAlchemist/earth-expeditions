@@ -19,6 +19,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      # first what needs no BRUTAL package, logo, card or place; its receipt says what was not played
+      - run: dotnet run --project tools/qa -c Release -- --commit ${{ github.sha }} --receipt earth-qa-receipt.json
+      - if: always()
+        run: cat earth-qa-receipt.json
       - if: runner.os == 'Windows'
         run: ./tools/get-logo.ps1
       - if: runner.os == 'Linux'

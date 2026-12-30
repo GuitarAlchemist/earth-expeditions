@@ -5,48 +5,77 @@ using System.Text.Json;
 
 namespace EarthExpeditions;
 
-/// <summary>What can be checked with no graphics card and no place data: calendar, sky, seasons, shaders, and the refusal of damaged packs, views and logos.
+/// <summary>What can be checked with no graphics card, no place data and no BRUTAL package. The app's --check and tools/qa compile this same file.
 /// It says nothing of any graphics card.</summary>
 internal static class Checks
 {
-    private static int bad, good;
-    private static void Say(bool ok, string what) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); if (ok) good++; else bad++; }
-    private static void Refused(Action act, string what) { try { act(); Say(false, $"refused: {what}"); } catch (Exception e) when (e is InvalidDataException or JsonException) { Say(true, $"refused: {what} ({(e.Message.Length > 90 ? e.Message[..90] + "…" : e.Message)})"); } }
-
-    public static int Run()
+    public static void Run(Report r)
     {
-        bad = good = 0; Hours(); Whole(); Sky(); foreach (var name in Shaders.All) try { Say(Shaders.Compile(name).Length > 0, $"shader {name}"); } catch (InvalidDataException e) { Say(false, e.Message); }
-        var room = Directory.CreateTempSubdirectory("earth-check-"); try { Packs(room); Views(room); Logo(room); } finally { room.Delete(true); }
-        Console.WriteLine(bad == 0 ? $"All {good} checks pass" : $"{bad} of {bad + good} failed"); return bad == 0 ? 0 : 1;
+        r.Part(2, "hours", () => Hours(r)); r.Part(2, "whole", () => AllOrNothing(r)); r.Part(2, "sky", () => Sky(r)); r.Part(2, "camera", () => Camera(r)); r.Part(2, "seasons", () => Seasons(r)); r.Part(2, "light", () => Light(r));
+        var room = Directory.CreateTempSubdirectory("earth-check-"); try { r.Part(1, "pack", () => Packs(r, room)); r.Part(2, "views", () => Views(r, room)); r.Part(3, "png", () => Pictures(r, room)); } finally { room.Delete(true); }
+        r.Part(5, "logo-time", () => LogoTime(r));
     }
 
-    private static void Hours()
+    private static void Hours(Report r)
     {
-        Say(Moment.Parse("2026-07-05T13:45").Utc == new DateTime(2026, 7, 5, 11, 45, 0) && Moment.Parse("2026-01-28T09:45").Utc == new DateTime(2026, 1, 28, 8, 45, 0), "legal time to UTC, summer and winter");
-        Say(Moment.Parse("2026-03-29T01:59").Offset == 1 && Moment.Parse("2026-03-29T03:00").Offset == 2 && Moment.Parse("2026-03-29T03:00").Utc == new DateTime(2026, 3, 29, 1, 0, 0), "29 March 2026, before and after the change");
-        Refused(() => Moment.Parse("2026-03-29T02:00"), "2:00 on 29 March 2026"); Refused(() => Moment.Parse("2026-03-29T02:59"), "2:59 on 29 March 2026"); Refused(() => Moment.Parse("2026-10-25T02:30"), "2:30 on 25 October 2026, with no offset");
-        Say(Moment.Parse("2026-10-25T02:30+02:00").Utc == new DateTime(2026, 10, 25, 0, 30, 0) && Moment.Parse("2026-10-25T02:30+01:00").Utc == new DateTime(2026, 10, 25, 1, 30, 0) && Moment.Parse("2026-10-25T00:30Z").Local == new DateTime(2026, 10, 25, 2, 30, 0), "both 2:30 of 25 October 2026, chosen");
-        Refused(() => Moment.Parse("2026-07-05T13:45+01:00"), "winter offset in July"); Refused(() => Moment.Parse("1995-07-05T13:45"), "a year before the rule"); Refused(() => Moment.Parse("hier"), "a date that is not one"); Refused(() => Moment.Parse(null), "no date");
-        Say(Moment.Parse("1995-12-31T23:30Z").Local.Year == 1996 && Moment.Parse("2100-12-31T23:59").Local.Year == 2100, "the first and last hours, however written"); Refused(() => Moment.Parse("2100-12-31T23:30Z"), "UTC still in 2100 when France is in 2101"); Refused(() => Moment.Parse("2100-12-31T23:59").AddHours(1), "an hour past the last"); Refused(() => Moment.Parse("0001-01-01T00:00Z"), "the year 1"); Refused(() => Moment.Parse("9999-12-31T23:59Z"), "the year 9999");
-        var step = Moment.Parse("2026-03-29T01:30").AddHours(1); Say(step.Local == new DateTime(2026, 3, 29, 3, 30, 0), "an hour later crosses the change"); Say(Moment.Parse("2026-02-28T02:30").AddMonths(1).Local.Month == 3 && Moment.Parse("2026-09-25T02:30").AddMonths(1).Offset == 2, "a month later never fails");
+        r.Say(Moment.Parse("2026-07-05T13:45").Utc == new DateTime(2026, 7, 5, 11, 45, 0) && Moment.Parse("2026-01-28T09:45").Utc == new DateTime(2026, 1, 28, 8, 45, 0), "legal time to UTC, summer and winter");
+        r.Say(Moment.Parse("2026-03-29T01:59").Offset == 1 && Moment.Parse("2026-03-29T03:00").Offset == 2 && Moment.Parse("2026-03-29T03:00").Utc == new DateTime(2026, 3, 29, 1, 0, 0), "29 March 2026, before and after the change");
+        r.Refused(() => Moment.Parse("2026-03-29T02:00"), "2:00 on 29 March 2026"); r.Refused(() => Moment.Parse("2026-03-29T02:59"), "2:59 on 29 March 2026"); r.Refused(() => Moment.Parse("2026-10-25T02:30"), "2:30 on 25 October 2026, with no offset");
+        r.Say(Moment.Parse("2026-10-25T02:30+02:00").Utc == new DateTime(2026, 10, 25, 0, 30, 0) && Moment.Parse("2026-10-25T02:30+01:00").Utc == new DateTime(2026, 10, 25, 1, 30, 0) && Moment.Parse("2026-10-25T00:30Z").Local == new DateTime(2026, 10, 25, 2, 30, 0), "both 2:30 of 25 October 2026, chosen");
+        r.Refused(() => Moment.Parse("2026-07-05T13:45+01:00"), "winter offset in July"); r.Refused(() => Moment.Parse("1995-07-05T13:45"), "a year before the rule"); r.Refused(() => Moment.Parse("hier"), "a date that is not one"); r.Refused(() => Moment.Parse(null), "no date");
+        r.Say(Moment.Parse("1995-12-31T23:30Z").Local.Year == 1996 && Moment.Parse("2100-12-31T23:59").Local.Year == 2100, "the first and last hours, however written"); r.Refused(() => Moment.Parse("2100-12-31T23:30Z"), "UTC still in 2100 when France is in 2101"); r.Refused(() => Moment.Parse("2100-12-31T23:59").AddHours(1), "an hour past the last"); r.Refused(() => Moment.Parse("0001-01-01T00:00Z"), "the year 1"); r.Refused(() => Moment.Parse("9999-12-31T23:59Z"), "the year 9999");
+        var step = Moment.Parse("2026-03-29T01:30").AddHours(1); r.Say(step.Local == new DateTime(2026, 3, 29, 3, 30, 0), "an hour later crosses the change"); r.Say(Moment.Parse("2026-02-28T02:30").AddMonths(1).Local.Month == 3 && Moment.Parse("2026-09-25T02:30").AddMonths(1).Offset == 2, "a month later never fails");
     }
 
-    private static void Whole()
+    private static void AllOrNothing(Report r)
     {
-        int alive = 0; int Make(int i) { if (i == 3) throw new InvalidOperationException("no room"); alive++; return i; } bool passed = false; try { Scene.AllOrNone<int>([() => Make(1), () => Make(2), () => Make(3), () => Make(4)], _ => alive--); } catch (InvalidOperationException) { passed = true; } Say(passed && alive == 0, "a failure halfway gives everything back and is told"); Say(Scene.AllOrNone<int>([() => Make(1), () => Make(2)], _ => alive--).Length == 2 && alive == 2, "with no failure everything stays");
+        int alive = 0; int Make(int i) { if (i == 3) throw new InvalidOperationException("no room"); alive++; return i; } bool passed = false; try { Whole.AllOrNone<int>([() => Make(1), () => Make(2), () => Make(3), () => Make(4)], _ => alive--); } catch (InvalidOperationException) { passed = true; } r.Say(passed && alive == 0, "a failure halfway gives everything back and is told"); r.Say(Whole.AllOrNone<int>([() => Make(1), () => Make(2)], _ => alive--).Length == 2 && alive == 2, "with no failure everything stays");
     }
 
-    private static void Sky()
+    private static void Sky(Report r)
     {
         double Highest(int m, int d) { double top = -90; var from = Moment.FromUtc(new(2026, m, d)); for (int i = 0; i < 24 * 12; i++) top = Math.Max(top, from.AddHours(i / 12.0).Sun().Height); return top; }
         // noon heights follow from latitude and the sun's 23.44 degrees alone
-        Say(Math.Abs(Highest(6, 21) - 70.74) < 0.1, $"sun at its highest on 21 June: {Highest(6, 21):0.00}"); Say(Math.Abs(Highest(12, 21) - 23.90) < 0.1, $"sun at its highest on 21 December: {Highest(12, 21):0.00}");
-        foreach (var (name, when) in Season.Ready) { var s = Season.Of(when); Say(s is { Leaves: >= 0 and <= 1, Grass: >= 0 and <= 1, Flow: > 0 and <= 1, Ice: >= 0 and <= 1 }, $"season in range: {name}"); }
-        var day = new Air(1).Dome(1600, Moment.Towards(180, 50)); var up = day[(Air.SkyH - 1) * Air.SkyW]; Say(up.Z > up.X * 2 && up.Z < 1 && day.All(c => float.IsFinite(c.X) && c.X >= 0), $"clear sky is blue overhead: {up:0.000}");
+        r.Say(Math.Abs(Highest(6, 21) - 70.74) < 0.1, "sun at its highest on 21 June", $"{Highest(6, 21):0.00} degrees"); r.Say(Math.Abs(Highest(12, 21) - 23.90) < 0.1, "sun at its highest on 21 December", $"{Highest(12, 21):0.00} degrees");
+        foreach (var (name, when) in Season.Ready) { var s = Season.Of(when); r.Say(s is { Leaves: >= 0 and <= 1, Grass: >= 0 and <= 1, Flow: > 0 and <= 1, Ice: >= 0 and <= 1 }, $"season in range: {name}"); }
+        var day = new Air(1).Dome(1600, Moment.Towards(180, 50)); var up = day[(Air.SkyH - 1) * Air.SkyW]; r.Say(up.Z > up.X * 2 && up.Z < 1 && day.All(c => float.IsFinite(c.X) && c.X >= 0), "clear sky is blue overhead", $"{up:0.000}");
+    }
+
+    private static void Camera(Report r)
+    {
+        static bool Near(Vector3 a, Vector3 b) => (a - b).Length() < 1e-4f; bool square = true;
+        foreach (var (az, what, to) in new[] { (0f, "north", Vector3.UnitY), (90f, "east", Vector3.UnitX), (180f, "south", -Vector3.UnitY), (270f, "west", -Vector3.UnitX) }) { var (_, up, ahead) = new View { Az = az }.Axes(); r.Say(Near(ahead, to) && Near(up, Vector3.UnitZ), $"azimuth {az:0} looks {what}, upright"); }
+        for (float az = -720; az <= 720; az += 37) for (float el = -89; el <= 89; el += 8.9f) for (float t = -180; t <= 180; t += 45) { var (right, up, ahead) = new View { Az = az, El = el, Roulis = t }.Axes(); square &= Near(Vector3.Cross(right, ahead), up) && MathF.Abs(right.Length() - 1) < 1e-4f && MathF.Abs(ahead.Length() - 1) < 1e-4f && MathF.Abs(ahead.Z - MathF.Sin(el * MathF.PI / 180)) < 1e-4f; } r.Say(square, "the three axes stay square and unmirrored, whatever the look");
+        Vector3 Right(float el) => new View { Az = 30, El = el }.Axes().Right; const string zenith = "a look straight up keeps the side it had just below"; if (Vector3.Dot(Right(90), Right(89.9f)) > 0.99f) r.Say(true, zenith); else r.Hold(zenith, "at exactly 90 degrees, which a view file may ask for, the picture turns by half a turn; the live keys stop at 85");
+        bool edge = true, even = true; foreach (float fov in new[] { 1, 26.17f, 60, 62, 150 }) { var (x, y) = new View { Fov = fov }.Focal(1400, 933); edge &= MathF.Abs(MathF.Tan(fov * MathF.PI / 360) * x - 1) < 1e-4f; even &= MathF.Abs(y * 933 / (x * 1400) - 1) < 1e-4f; } r.Say(edge, "half the field of view lands on the picture's edge, from 1 to 150 degrees"); r.Say(even, "a pixel is as high as it is wide");
+        float Wide(float f) => new View { Fov = f }.Focal(1600, 900).X; r.Say(MathF.Abs(Wide(1) / Wide(60) - 66.16f) < 0.05f, "from 60 degrees to 1 is a zoom of 66, by the lens alone", $"{Wide(1) / Wide(60):0.00}");
+        var relief = Plain(); relief.Near[2500 * Ground.Side + 2510] = 1700; r.Say(new View().On(relief).Z == 1501.7f && new View { X = 10 }.On(relief).Z == 1701.7f, "the eye stands 1.7 m above the ground under it"); const string under = "a view that gives its own height is never left under the ground"; if (new View { Z = 900 }.On(relief).Z >= 1500) r.Say(true, under); else r.Hold(under, "a view file may ask for a height under the relief, and is not refused");
+    }
+
+    private static void Seasons(Report r)
+    {
+        var (winter, spring, summer, autumn) = (Season.Ready[0].When, Season.Ready[1].When, Season.Ready[2].When, Season.Ready[3].When); string Sun(Moment m) => $"{m.Sun().Height:0.0} degrees high, azimuth {m.Sun().Azimuth:0}"; Season w = Season.Of(winter), p = Season.Of(spring), s = Season.Of(summer), a = Season.Of(autumn);
+        // before the mountains are counted: the horizon of a flat country
+        r.Say(winter.Sun() is { Height: > 0 and < 20, Azimuth: > 90 and < 180 }, "winter morning: a low sun in the south-east", Sun(winter)); r.Say(spring.Sun() is { Height: > 0 and < 10, Azimuth: > 45 and < 90 }, "spring dawn: the sun just up, north of east", Sun(spring)); r.Say(summer.Sun() is { Height: > 60, Azimuth: > 150 and < 210 }, "summer noon: a high sun in the south", Sun(summer)); r.Say(autumn.Sun() is { Height: > 10 and < 40, Azimuth: > 180 and < 270 }, "autumn afternoon: a sinking sun in the south-west", Sun(autumn));
+        r.Say(w.Leaves == 0 && p.Leaves < s.Leaves && s.Leaves == 1, "leaves: none in winter, some in spring, all in summer"); r.Say(a.Autumn > 0.9f && w.Autumn == 0 && p.Autumn == 0 && s.Autumn == 0, "autumn colour in autumn only"); r.Say(s.Grass > a.Grass && a.Grass > w.Grass, "grass: green in summer, dull in autumn, least in winter"); r.Say(w.Ice > 0.5f && p.Ice == 0 && s.Ice == 0 && a.Ice == 0, "ice in winter only"); float melt = Season.Of(Moment.Parse("2026-06-09T12:00")).Flow; r.Say(melt > 0.99f && melt > p.Flow && melt > s.Flow && w.Flow < MathF.Min(MathF.Min(p.Flow, s.Flow), a.Flow), "water: most in June, as the snow melts, and least in winter");
+        r.Say(Season.Of(Moment.Parse("2026-12-31T23:59")) is var last && Season.Of(Moment.Parse("2027-01-01T00:00")) is var first && MathF.Abs(last.Flow - first.Flow) < 0.01f && MathF.Abs(last.Ice - first.Ice) < 0.05f && MathF.Abs(last.SnowDay - first.SnowDay) < 1.5f, "new year is a day like any other");
+    }
+
+    /// <summary>A flat country at 1500 m, for sums that can be done by hand.</summary>
+    private static Ground Plain() { var near = new float[Ground.Side * Ground.Side]; var far = new float[Ground.FarSide * Ground.FarSide]; Array.Fill(near, 1500f); Array.Fill(far, 1500f); return new(near, far, new byte[Ground.CanopySide * Ground.CanopySide]); }
+
+    private static void Light(Report r)
+    {
+        const int step = 5; var relief = Plain(); for (int y = 0; y < Ground.Side; y++) for (int x = 2500; x <= 2510; x++) relief.Near[y * Ground.Side + x] = 1600; // a wall 100 m high, north to south
+        Lighting At(string when) => Lighting.Make(relief, Moment.Parse(when), 1, step); Lighting l = At("2026-10-18T16:45"), again = At("2026-10-18T16:45"); float Over(Lighting of, float x) => (float)of.Shade[(500 * of.ShadeSide + (int)(x + 2500) / step) * 2];
+        // the sun is in the south-west: the wall's shade falls to the east, and its top comes down by the sun's own slope
+        float fall = l.Towards.Z / MathF.Abs(l.Towards.X), told = 100 - (60 - 10) * fall; r.Say(MathF.Abs(Over(l, 60) - told) < 4, "a wall's shade is as high as the sun's slope says", $"{Over(l, 60):0.0} m over the ground 50 m behind it, {told:0.0} by hand"); r.Say(Over(l, 10 + 100 / fall + 30) < 0 && Over(l, -60) < 0, "beyond the shade, and before the wall, the ground is lit");
+        r.Say(l.Shade.AsSpan().SequenceEqual(again.Shade) && l.ShadeFar.AsSpan().SequenceEqual(again.ShadeFar) && l.Bounce.AsSpan().SequenceEqual(again.Bounce) && l.Sky.AsSpan().SequenceEqual(again.Sky) && l.White == again.White && l.Lit == again.Lit, "the same hour gives the same light, to the last bit"); r.Say(l.Shade.All(Half.IsFinite) && l.Bounce.All(Half.IsFinite) && l.Sky.All(Half.IsFinite), "no light value is lost");
+        var dark = At("2026-08-12T02:00"); r.Say(dark.Direct == Vector3.Zero && !dark.Moonlit, "no direct light on a night of new moon", $"moon lit at {dark.MoonLit * 100:0} %"); var full = At("2026-08-28T02:00"); r.Say(full.Moonlit && full.MoonLit > 0.97f && full.Direct.Y > 0 && full.Direct.Y < l.Direct.Y * 1e-4f, "a full moon lights the night, far less than the sun", $"moon lit at {full.MoonLit * 100:0} %");
     }
 
     /// <summary>A small pack, whole and true, that each fault then spoils in one way.</summary>
-    private static void Packs(DirectoryInfo room)
+    private static void Packs(Report r, DirectoryInfo room)
     {
         var small = new Pack.Contract([("hauteur.r32f", 9, 4, false, "survey"), ("masque-a.rgba8", 5, 4, false, "derived"), ("ciel-vu.rgba16f", 3, 8, false, "derived")], [("arbres.f32", 16, 10, "derived")]);
         string dir = room.CreateSubdirectory("pack").FullName, manifest = Path.Combine(dir, "pack.json"); string At(string n) => Path.Combine(dir, n); var heights = new float[81]; Array.Fill(heights, 1500f); byte[] Raw(float[] h) => MemoryMarshal.AsBytes(h.AsSpan()).ToArray(); string Sha(string n) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(At(n))));
@@ -54,44 +83,48 @@ internal static class Checks
         Pack.Manifest Good() => new(1, Pack.Place, Pack.Frame, [.. small.Known.Select(k => (k.Name, k.Origin)).Concat(small.Lists.Select(k => (k.Name, k.Origin))).Select(k => new Pack.Item(k.Name, new FileInfo(At(k.Name)).Length, Sha(k.Name), k.Origin, ["s"]))], new() { ["s"] = "a source" });
         void Write(object m) => File.WriteAllText(manifest, JsonSerializer.Serialize(m)); Pack.Manifest With(int i, Func<Pack.Item, Pack.Item> change) { var m = Good(); m.Files[i] = change(m.Files[i]); return m; }
         void Open(bool pinned = false, bool verify = false, string? read = null) { using var p = Pack.Open(dir, pinned, small); if (verify) p.Verify(); if (read is not null) p.Read(read); }
-        Refused(() => Pack.Open(Path.Combine(dir, "none"), false), "a folder that is not there"); Refused(() => Pack.Open(dir, false), "a pack with no manifest"); Put(); Write(Good());
-        Refused(() => Open(pinned: true), "a manifest that is not the pinned one"); try { Open(verify: true, read: "hauteur.r32f"); Say(true, "a sound pack opens, is verified and read"); } catch (InvalidDataException e) { Say(false, e.Message); }
-        Refused(() => Pack.Open(dir, false), "a small pack where the whole place is expected");
+        r.Refused(() => Pack.Open(Path.Combine(dir, "none"), false), "a folder that is not there"); r.Refused(() => Pack.Open(dir, false), "a pack with no manifest"); Put(); Write(Good());
+        r.Refused(() => Open(pinned: true), "a manifest that is not the pinned one"); try { Open(verify: true, read: "hauteur.r32f"); r.Say(true, "a sound pack opens, is verified and read"); } catch (InvalidDataException e) { r.Say(false, "a sound pack opens, is verified and read", e.Message); }
+        r.Refused(() => Pack.Open(dir, false), "a small pack where the whole place is expected");
         (object Bad, string What)[] wrong = [(Good() with { Format = 2 }, "another format"), (With(0, f => f with { Name = "../hauteur.r32f" }), "a name that leaves the folder"), (With(0, f => f with { Name = "/etc/passwd" }), "an absolute name"), (With(1, f => f with { Name = "hauteur.r32f" }), "a name listed twice"), (With(0, f => f with { Bytes = long.MaxValue }), "a huge size"), (With(0, f => f with { Bytes = -1 }), "a negative size"),
             (With(0, f => f with { Sha256 = "abc" }), "a short SHA-256"), (With(0, f => f with { Origin = "derived" }), "a survey listed as derived"), (With(1, f => f with { Origin = "survey" }), "a derived map listed as a survey"), (With(0, f => f with { Sources = ["x"] }), "an unknown source"), (With(0, f => f with { Sources = [] }), "no source"), (With(0, f => f with { Sources = [null!] }), "a source that is null"), (With(0, f => f with { Sources = ["s", "s"] }), "one source named twice"),
             (Good() with { Files = [.. Good().Files.Skip(1)] }, "a missing file in the list"), (new { Format = 1, Extra = 1 }, "an unknown field"), (Good() with { Place = "Cirque de Troumouse" }, "another place"), (Good() with { Place = null! }, "no place"), (Good() with { Frame = "WGS84" }, "another frame"), (Good() with { Frame = "" }, "no frame"),
             (Good() with { Sources = new() { ["s"] = "" } }, "an empty source"), (Good() with { Sources = new() { ["s"] = "  " } }, "a blank source"), (Good() with { Sources = new() { ["s"] = null! } }, "a source with no text"), (Good() with { Sources = new() { ["s"] = "a source", ["t"] = "another" } }, "a source no file comes from")];
-        foreach (var (m, what) in wrong) { Write(m); Refused(() => Open(), what); }
-        var sound = JsonSerializer.Serialize(Good()); File.WriteAllText(manifest, sound.Replace("{\"Format\":1,", "{\"Format\":2,\"Format\":1,")); Refused(() => Open(), "the format given twice"); File.WriteAllText(manifest, sound.Replace("{\"Format\":1,", "{\"format\":2,\"Format\":1,")); Refused(() => Open(), "the format given twice, once in small letters");
-        File.WriteAllText(manifest, "{"); Refused(() => Open(), "a manifest cut short"); File.WriteAllText(manifest, new string(' ', Pack.ManifestLimit + 1)); Refused(() => Open(), "a manifest too long"); File.WriteAllText(manifest, "null"); Refused(() => Open(), "a manifest that says null");
+        foreach (var (m, what) in wrong) { Write(m); r.Refused(() => Open(), what); }
+        var sound = JsonSerializer.Serialize(Good()); File.WriteAllText(manifest, sound.Replace("{\"Format\":1,", "{\"Format\":2,\"Format\":1,")); r.Refused(() => Open(), "the format given twice"); File.WriteAllText(manifest, sound.Replace("{\"Format\":1,", "{\"format\":2,\"Format\":1,")); r.Refused(() => Open(), "the format given twice, once in small letters");
+        File.WriteAllText(manifest, "{"); r.Refused(() => Open(), "a manifest cut short"); File.WriteAllText(manifest, new string(' ', Pack.ManifestLimit + 1)); r.Refused(() => Open(), "a manifest too long"); File.WriteAllText(manifest, "null"); r.Refused(() => Open(), "a manifest that says null");
         // the files themselves: each fault is found on opening, before any window
-        foreach (var n in Good().Files.Select(f => f.Name)) { Put(); Write(Good()); File.Delete(At(n)); Refused(() => Open(), $"{n} missing"); } Put(); Write(Good());
-        using (var s = File.OpenWrite(At("masque-a.rgba8"))) s.SetLength(96); Refused(() => Open(), "a file cut short"); using (var s = File.OpenWrite(At("masque-a.rgba8"))) s.SetLength(104); Refused(() => Open(), "a file too long");
-        Put(); using (var s = File.OpenWrite(At("masque-a.rgba8"))) { s.Position = 5; s.WriteByte(1); } Refused(() => Open(verify: true), "one byte changed, before any window"); Refused(() => Open(read: "masque-a.rgba8"), "one byte changed, on reading");
-        foreach (var h in new[] { float.NaN, float.PositiveInfinity, 1e9f }) { Put(); heights[7] = h; File.WriteAllBytes(At("hauteur.r32f"), Raw(heights)); Write(Good()); Refused(() => Open(read: "hauteur.r32f"), $"a height of {h}, even with its SHA-256"); heights[7] = 1500; }
-        Put(); Write(Good()); File.WriteAllBytes(At("ciel-vu.rgba16f"), [.. new byte[70], 0, 0x7E]); Write(Good()); Refused(() => Open(read: "ciel-vu.rgba16f"), "a sky value that is no number"); Put(); Write(Good());
-        try
-        {
-            var moved = At("moved"); File.Move(At("hauteur.r32f"), moved); File.CreateSymbolicLink(At("hauteur.r32f"), moved); Refused(() => Open(), "a link in place of a file"); File.Delete(At("hauteur.r32f")); File.Move(moved, At("hauteur.r32f"));
-            var way = Path.Combine(room.FullName, "way"); Directory.CreateSymbolicLink(way, room.FullName); Refused(() => Pack.Open(Path.Combine(way, "pack"), false, small), "a link among the folders above"); Refused(() => View.CaptureFolder(Path.Combine(way, "shots"), ["a"]), "pictures sent through a link"); Directory.Delete(way);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Console.WriteLine("NOT_RUN links cannot be made here: three checks"); }
+        foreach (var n in Good().Files.Select(f => f.Name)) { Put(); Write(Good()); File.Delete(At(n)); r.Refused(() => Open(), $"{n} missing"); } Put(); Write(Good());
+        using (var s = File.OpenWrite(At("masque-a.rgba8"))) s.SetLength(96); r.Refused(() => Open(), "a file cut short"); using (var s = File.OpenWrite(At("masque-a.rgba8"))) s.SetLength(104); r.Refused(() => Open(), "a file too long");
+        Put(); using (var s = File.OpenWrite(At("masque-a.rgba8"))) { s.Position = 5; s.WriteByte(1); } r.Refused(() => Open(verify: true), "one byte changed, before any window"); r.Refused(() => Open(read: "masque-a.rgba8"), "one byte changed, on reading");
+        foreach (var h in new[] { float.NaN, float.PositiveInfinity, 1e9f }) { Put(); heights[7] = h; File.WriteAllBytes(At("hauteur.r32f"), Raw(heights)); Write(Good()); r.Refused(() => Open(read: "hauteur.r32f"), $"a height of {h}, even with its SHA-256"); heights[7] = 1500; }
+        Put(); Write(Good()); File.WriteAllBytes(At("ciel-vu.rgba16f"), [.. new byte[70], 0, 0x7E]); Write(Good()); r.Refused(() => Open(read: "ciel-vu.rgba16f"), "a sky value that is no number"); Put(); Write(Good());
+        var way = Path.Combine(room.FullName, "way"); string[] links = ["a link in place of a file", "a link among the folders above", "pictures sent through a link"];
+        try { Directory.CreateSymbolicLink(way, room.FullName); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { foreach (var l in links) r.NotRun($"refused: {l}", "links cannot be made here"); return; }
+        r.Refused(() => Pack.Open(Path.Combine(way, "pack"), false, small), links[1]); r.Refused(() => View.CaptureFolder(Path.Combine(way, "shots"), ["a"]), links[2]); Directory.Delete(way);
+        var moved = At("moved"); File.Move(At("hauteur.r32f"), moved); File.CreateSymbolicLink(At("hauteur.r32f"), moved); r.Refused(() => Open(), links[0]); File.Delete(At("hauteur.r32f")); File.Move(moved, At("hauteur.r32f"));
     }
 
-    private static void Views(DirectoryInfo room)
+    private static void Views(Report r, DirectoryInfo room)
     {
-        foreach (var n in new[] { "../a", "a/b", @"a\b", "/a", "C:a", "", ".", "..", "nul", "COM1", "a.png", "été", "-a", new string('a', 65) }) Refused(() => View.CheckName(n), $"view name \"{(n.Length > 20 ? n[..20] + "…" : n)}\"");
+        foreach (var n in new[] { "../a", "a/b", @"a\b", "/a", "C:a", "", ".", "..", "nul", "COM1", "a.png", "été", "-a", new string('a', 65) }) r.Refused(() => View.CheckName(n), $"view name \"{(n.Length > 20 ? n[..20] + "…" : n)}\"");
         var file = Path.Combine(room.FullName, "views.json"); View[] Load(string json) { File.WriteAllText(file, json); return View.Load(file); }
-        Say(Load("""[{"nom":"ete","date":"2026-07-05T13:45"}]""")[0].When.Utc.Hour == 11, "a view file is read"); Refused(() => Load("""[{"nom":"a"},{"nom":"A"}]"""), "two views with one name"); Refused(() => Load("""[{"nom":"a","fov":0}]"""), "a view with no width"); Refused(() => Load("""[{"nom":"a","date":"2026-03-29T02:30"}]"""), "a view at an hour that does not exist"); Refused(() => Load("[]"), "no view");
-        foreach (var (bad, what) in new[] { ("\"z\":1e30", "a view at a height of 1e30"), ("\"briques\":[10]", "a brick at 10"), ("\"briques\":[-1]", "a brick below 0"), ("\"briques\":null", "bricks that are null"), ("\"date\":null", "a date that is null"), ("\"date\":\"\"", "an empty date"), ("\"el\":91", "a look past the zenith"), ("\"x\":5000", "a view off the map"), ("\"fov\":60,\"fov\":30", "a field given twice"), ("\"exposition\":1e9", "an exposure of 1e9") }) Refused(() => Load("[{\"nom\":\"a\"," + bad + "}]"), what);
-        Refused(() => View.LocalPath(@"\\server\share"), "a network share"); Refused(() => View.LocalPath("//server/share"), "a network share, other slashes");
-        var out1 = Path.Combine(room.FullName, "out"); View.CaptureFolder(out1, ["ete"]); var taken = Path.Combine(out1, "ete.png"); File.WriteAllText(taken, "mine"); Refused(() => View.CaptureFolder(out1, ["ete"]), "a picture already there");
-        try { Png.Save(taken, new byte[4], 1, 1); Say(false, "refused: writing over a picture"); } catch (IOException) { Say(File.ReadAllText(taken) == "mine", "refused: writing over a picture, which stays as it was"); }
+        r.Say(Load("""[{"nom":"ete","date":"2026-07-05T13:45"}]""")[0].When.Utc.Hour == 11, "a view file is read"); r.Refused(() => Load("""[{"nom":"a"},{"nom":"A"}]"""), "two views with one name"); r.Refused(() => Load("""[{"nom":"a","fov":0}]"""), "a view with no width"); r.Refused(() => Load("""[{"nom":"a","date":"2026-03-29T02:30"}]"""), "a view at an hour that does not exist"); r.Refused(() => Load("[]"), "no view");
+        foreach (var (bad, what) in new[] { ("\"z\":1e30", "a view at a height of 1e30"), ("\"briques\":[10]", "a brick at 10"), ("\"briques\":[-1]", "a brick below 0"), ("\"briques\":null", "bricks that are null"), ("\"date\":null", "a date that is null"), ("\"date\":\"\"", "an empty date"), ("\"el\":91", "a look past the zenith"), ("\"x\":5000", "a view off the map"), ("\"fov\":60,\"fov\":30", "a field given twice"), ("\"exposition\":1e9", "an exposure of 1e9") }) r.Refused(() => Load("[{\"nom\":\"a\"," + bad + "}]"), what);
+        r.Refused(() => View.LocalPath(@"\\server\share"), "a network share"); r.Refused(() => View.LocalPath("//server/share"), "a network share, other slashes");
+        var out1 = Path.Combine(room.FullName, "out"); View.CaptureFolder(out1, ["ete"]); File.WriteAllText(Path.Combine(out1, "ete.png"), "mine"); r.Refused(() => View.CaptureFolder(out1, ["ete"]), "a picture already there");
     }
 
-    private static void Logo(DirectoryInfo room)
+    private static void Pictures(Report r, DirectoryInfo room)
     {
-        Say(Splash.CheckedLogo().Length > 0, "the official BRUTAL logo is the expected file"); var other = room.CreateSubdirectory("logo").FullName; Refused(() => Splash.CheckedLogo(other), "no logo"); var bytes = Splash.CheckedLogo(); bytes[^20] ^= 1; File.WriteAllBytes(Path.Combine(other, Splash.LogoFile), bytes); Refused(() => Splash.CheckedLogo(other), "a logo changed by one bit");
-        var c = new Splash.Counter(); for (int i = 0; i < 500; i++) c.Frame(i, false); Say(c.Seconds == 0, "500 s with no frame shown count for nothing"); c.Frame(1000, true); c.Frame(1010, true); Say(c.Seconds is > 0 and <= 0.1, "a stalled window counts for a tenth of a second"); var d = new Splash.Counter(); for (int i = 0; i <= 180; i++) d.Frame(i / 60.0, true); Say(Math.Abs(d.Seconds - 3) < 0.01, "180 frames at 60 Hz count for 3 s");
+        var taken = Path.Combine(room.FullName, "taken.png"); File.WriteAllText(taken, "mine"); bool stopped = false; try { Png.Save(taken, new byte[4], 1, 1); } catch (IOException) { stopped = true; } r.Say(stopped && File.ReadAllText(taken) == "mine", "refused: writing over a picture, which stays as it was");
+        const int w = 37, h = 11; var bgra = new byte[w * h * 4]; for (int i = 0; i < bgra.Length; i++) bgra[i] = i % 4 == 3 ? (byte)255 : (byte)(i * 7); var file = Path.Combine(room.FullName, "back.png"); Png.Save(file, bgra, w, h); var (rgba, rw, rh) = Png.Load(File.ReadAllBytes(file), "back.png"); for (int i = 0; i < rgba.Length; i += 4) (rgba[i], rgba[i + 2]) = (rgba[i + 2], rgba[i]);
+        r.Say((rw, rh) == (w, h) && rgba.AsSpan().SequenceEqual(bgra), "a capture is read back as it was written"); r.Refused(() => Png.Load(File.ReadAllBytes(file)[..^30], "cut.png"), "a picture cut short");
+    }
+
+    /// <summary>Three seconds of logo that reached the screen, as the BRUTAL licence asks.</summary>
+    private static void LogoTime(Report r)
+    {
+        var c = new ShownTime(); for (int i = 0; i < 500; i++) c.Frame(i, false); r.Say(c.Seconds == 0, "500 s with no frame shown count for nothing"); c.Frame(1000, true); c.Frame(1010, true); r.Say(c.Seconds is > 0 and <= 0.1, "a stalled window counts for a tenth of a second"); var d = new ShownTime(); for (int i = 0; i <= 180; i++) d.Frame(i / 60.0, true); r.Say(Math.Abs(d.Seconds - 3) < 0.01, "180 frames at 60 Hz count for 3 s");
     }
 }

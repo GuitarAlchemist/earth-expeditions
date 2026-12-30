@@ -22,15 +22,12 @@ internal static class Splash
         using var file = File.OpenRead(path); var bytes = file.Length > 1 << 20 ? [] : new byte[file.Length]; file.ReadExactly(bytes); return Convert.ToHexStringLower(SHA256.HashData(bytes)) == LogoSha ? bytes : throw new InvalidDataException("The BRUTAL logo is not the official file");
     }
 
-    /// <summary>Counts time only between two frames that were both shown, a tenth of a second at most each: a hidden or stalled window adds nothing.</summary>
-    public sealed class Counter { private double? last; public double Seconds { get; private set; } public void Frame(double now, bool shown) { if (shown && last is { } l) Seconds += Math.Clamp(now - l, 0, 0.1); last = shown ? now : null; } }
-
     /// <summary>False if the visitor closed the window meanwhile.</summary>
     public static bool Show(GlfwWindow window, Gpu gpu, Overlay words, bool hidden)
     {
         if (!hidden)
         {
-            var clock = Stopwatch.StartNew(); var counter = new Counter(); const double whole = Still + 2 * Fade;
+            var clock = Stopwatch.StartNew(); var counter = new ShownTime(); const double whole = Still + 2 * Fade;
             while (counter.Seconds < whole) { Glfw.PollEvents(); if (window.ShouldClose) return false; double s = counter.Seconds; words.Clear(); Screens.Framework(words, gpu.Size, (float)Math.Clamp(Math.Min(s / Fade, (whole - s) / Fade), 0, 1)); bool shown = gpu.Ready() && gpu.Draw(null, words.Draw, null); counter.Frame(clock.Elapsed.TotalSeconds, shown); if (!shown) Thread.Sleep(10); }
             Console.WriteLine($"BRUTAL logo shown, {Still} s still");
         }

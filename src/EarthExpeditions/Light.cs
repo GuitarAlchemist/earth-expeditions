@@ -82,6 +82,8 @@ internal sealed class Ground
     {
         Near = Read(pack, "hauteur.r32f"); Far = Read(pack, "loin.r32f"); canopy = pack.Read("canopee.r8");
     }
+    /// <summary>A made-up relief, for the checks.</summary>
+    public Ground(float[] near, float[] far, byte[] canopy) { Near = near; Far = far; this.canopy = canopy; }
     private static float[] Read(Pack pack, string name) => MemoryMarshal.Cast<byte, float>(pack.Read(name)).ToArray();
     private static float Bilinear(float[] h, int n, float a, float b) { a = Math.Clamp(a, 0, n - 1.001f); b = Math.Clamp(b, 0, n - 1.001f); int i = (int)a, j = (int)b, k = j * n + i; a -= i; b -= j; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + n] * (1 - a) + h[k + n + 1] * a) * b; }
     public float Height(float x, float y) => MathF.Abs(x) < 2499.5f && MathF.Abs(y) < 2499.5f ? Bilinear(Near, Side, x + 2500, 2500 - y) : Bilinear(Far, FarSide, (x + 15000) / 15, (15000 - y) / 15);

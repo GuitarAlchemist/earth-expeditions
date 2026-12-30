@@ -39,7 +39,7 @@ internal sealed unsafe class Scene : IDisposable
     public void Reload()
     {
         // the old pipelines stay until every new one is there: a shader with a mistake changes nothing
-        var made = AllOrNone<VkPipeline>([() => gpu.MakePipeline("relief.vert", "relief.frag", layout), () => gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false), () => gpu.MakePipeline("tache.vert", "tache.frag", layout), () => gpu.MakePipeline("arbre.vert", "arbre.frag", layout), () => gpu.MakePipeline("herbe.vert", "herbe.frag", layout), () => gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true)], p => gpu.Device.DestroyPipeline(p, null));
+        var made = Whole.AllOrNone<VkPipeline>([() => gpu.MakePipeline("relief.vert", "relief.frag", layout), () => gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false), () => gpu.MakePipeline("tache.vert", "tache.frag", layout), () => gpu.MakePipeline("arbre.vert", "arbre.frag", layout), () => gpu.MakePipeline("herbe.vert", "herbe.frag", layout), () => gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true)], p => gpu.Device.DestroyPipeline(p, null));
         gpu.Device.WaitIdle(); DropPipelines(); (ground, sky, spots, crowns, grass, develop, built) = (made[0], made[1], made[2], made[3], made[4], made[5], true);
     }
     private void DropPipelines() { if (built) foreach (var p in new[] { ground, sky, develop, spots, crowns, grass }) gpu.Device.DestroyPipeline(p, null); }
@@ -48,13 +48,11 @@ internal sealed unsafe class Scene : IDisposable
     public void Set(Lighting light)
     {
         const VkFormat rg = VkFormat.R16G16SFloat, rgba = VkFormat.R16G16B16A16SFloat; static byte[] Raw(Half[] h) => MemoryMarshal.AsBytes(h.AsSpan()).ToArray();
-        var next = Whole(() => gpu.MakeTexture(Raw(light.Shade), light.ShadeSide, light.ShadeSide, rg, 4, false, "shade"), () => gpu.MakeTexture(Raw(light.ShadeFar), light.FarSide, light.FarSide, rg, 4, false, "far shade"), () => gpu.MakeTexture(Raw(light.Bounce), light.BounceSide, light.BounceSide, rgba, 8, false, "bounce"), () => gpu.MakeTexture(Raw(light.Sky), Air.SkyW, Air.SkyH, rgba, 8, false, "sky"));
+        var next = Textures(() => gpu.MakeTexture(Raw(light.Shade), light.ShadeSide, light.ShadeSide, rg, 4, false, "shade"), () => gpu.MakeTexture(Raw(light.ShadeFar), light.FarSide, light.FarSide, rg, 4, false, "far shade"), () => gpu.MakeTexture(Raw(light.Bounce), light.BounceSide, light.BounceSide, rgba, 8, false, "bounce"), () => gpu.MakeTexture(Raw(light.Sky), Air.SkyW, Air.SkyH, rgba, 8, false, "sky"));
         gpu.Device.WaitIdle(); foreach (var old in moving) gpu.Drop(old); moving = next; Light = light;
         for (int s = 0; s < Gpu.Frames; s++) for (int i = 0; i < next.Length; i++) gpu.Bind(sets[s], still.Count + 1 + i, next[i].View, i == 3 ? turn : clamp);
     }
-    private Texture[] Whole(params Func<Texture>[] make) => AllOrNone(make, gpu.Drop);
-    /// <summary>Makes every item, or drops the ones already made and passes the failure on.</summary>
-    internal static T[] AllOrNone<T>(Func<T>[] make, Action<T> drop) { var made = new List<T>(); try { foreach (var m in make) made.Add(m()); return [.. made]; } catch { foreach (var m in made) drop(m); throw; } }
+    private Texture[] Textures(params Func<Texture>[] make) => Whole.AllOrNone(make, gpu.Drop);
 
     /// <summary>For each square of 64 m: how far each coarser grid strays from the 1 m survey, in metres.</summary>
     private static (int, int, float, float, float[])[] Split(float[] h)
@@ -85,7 +83,7 @@ internal sealed unsafe class Scene : IDisposable
     public void Draw(CommandBuffer cb, int slot, View v)
     {
         var season = Season.Of(Light.When);
-        var (w, h) = gpu.Size; var (right, up, ahead) = v.Axes(); float fx = 1f / MathF.Tan(v.Fov * MathF.PI / 360f), fy = fx * w / h, near = 0.3f, pixel = 2f / (fx * w); var f = new Span<Vector4>((void*)uniform[slot].Mapped, UniformFloats / 4); var l = Light;
+        var (w, h) = gpu.Size; var (right, up, ahead) = v.Axes(); var (fx, fy) = v.Focal(w, h); float near = 0.3f, pixel = 2f / (fx * w); var f = new Span<Vector4>((void*)uniform[slot].Mapped, UniformFloats / 4); var l = Light;
         f[0] = new(right, fx); f[1] = new(up, fy); f[2] = new(ahead, near); f[3] = new(v.Eye, pixel); f[4] = new(l.Towards, v.Exposition > 0 ? v.Exposition : Exposure * MathF.Pow(2, v.Clarte)); f[5] = new(l.Direct, l.Mie); for (int i = 0; i < 4; i++) f[6 + i] = l.SkyShape[i];
         f[10] = new(season.SnowDay, season.Leaves, season.Autumn, season.Grass); f[11] = new(season.Flow, season.Ice, season.Dust, season.Mist); f[12] = new(l.Sun, l.SunHeight); f[13] = new(l.Moon, l.MoonLit); f[14] = new(w, h, v.Temps, v.Essai); for (int i = 0; i < 4; i++) f[15 + i] = new(B(i * 4), B(i * 4 + 1), B(i * 4 + 2), B(i * 4 + 3));
         float B(int i) => i < v.Briques.Length ? v.Briques[i] : 1;
