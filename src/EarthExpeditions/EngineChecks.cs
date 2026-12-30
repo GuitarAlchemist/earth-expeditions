@@ -27,6 +27,9 @@ internal static class EngineChecks
             var gaps=SpirvShape.Gaps(glsl[n],shape).Concat(ShaderHostContract.Gaps(n,shape)).ToArray();
             r.Say(gaps.Length==0,$"{n} fits GLSL and Vulkan host ABI",gaps.Length==0?null:string.Join("; ",gaps));
         }
+        uint[] minimal=[0x07230203,0x00010500,0,4,0,(2u<<16)|17,1,(5u<<16)|15,0,1,0x6e69616d,0];
+        var empty=new SpirvShape(System.Runtime.InteropServices.MemoryMarshal.AsBytes(minimal.AsSpan()).ToArray());
+        r.Say(ShaderHostContract.Gaps("relief.vert",empty).Count()>=3,"same-stage SPIR-V with a self-consistent hash but missing required interfaces/resources refused");
         Rotation(r);
 
     }

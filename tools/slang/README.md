@@ -13,7 +13,7 @@ The tested baseline compiler is **Slang 2026.12**. The manual GitHub Actions wor
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --check
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --pack FOLDER
 
-The stage list is explicit and independent of GLSL files. The runtime verifies compiler options, source/compiled SHA-256, the exact module inventory, entry point and host descriptor/push layout; it snapshots all 21 module byte arrays before opening a window. Missing, stale or damaged modules fail closed. A shader capture freezes that snapshot. The previous set stays intact if compilation or publication fails; successful replacement retains the old generated set for rollback.
+The stage list is explicit and independent of GLSL files. The runtime verifies compiler options, source/compiled SHA-256, the exact module inventory, entry point and host descriptor/push layout; it snapshots all 21 module byte arrays before opening a window. Missing, stale or damaged modules fail closed. The snapshot is frozen for the full process, including overlay. Restart is required to change shaders; no mixed hot reload. The previous set stays intact if compilation or publication fails; successful replacement retains the old generated set for rollback.
 
 - Default and --shaders slang select Slang.
 - --shaders glsl selects the temporary oracle explicitly, only when those files are present. No fallback.
@@ -27,9 +27,11 @@ Capture the four named seasons using the same 1400×933 view file, pack, samples
 
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --shaders glsl --pack FOLDER --views SEASONS.json --size 1400 933 --samples 4 --capture GLSL
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --shaders slang --pack FOLDER --views SEASONS.json --size 1400 933 --samples 4 --capture SLANG
-    dotnet run --project tools/qa -c Release -- --shader-pair --baseline GLSL --images SLANG --receipt shader-pair.json
+    dotnet run --project src/EarthExpeditions -c Release --no-build -- --shaders glsl --shader-module-receipt glsl-modules.json
+    dotnet run --project src/EarthExpeditions -c Release --no-build -- --shader-module-receipt slang-modules.json
+    dotnet run --project tools/qa -c Release -- --shader-pair --baseline GLSL --images SLANG --glsl-pins glsl-modules.json --slang-pins slang-modules.json --receipt shader-pair.json
 
-The paired comparator admits only matching actual capture provenance, four exact season names and matching image hashes against the capture receipts. Existing SSIM and regional colour thresholds are applied; neither a pass nor software rendering proves RTX performance, temporal stability, or physical accuracy. Same-machine/type is recorded; an external native session receipt is still required to identify the exact GPU/driver.
+The paired comparator admits only matching actual capture provenance, independently loaded and distinct backend module pins, four exact season names and UTC dates, the fixed baseline camera, and matching image hashes against the capture receipts. Existing SSIM and regional colour thresholds are applied; neither a pass nor software rendering proves RTX performance, temporal stability, or physical accuracy. The receipt records Vulkan vendor/device/driver/API and physical device UUID; an unknown UUID cannot pass paired comparison.
 
 ---
 

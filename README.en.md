@@ -61,7 +61,7 @@ Views in a `--views` file carry a legal hour in France: `2026-07-05T13:45`. The 
 |---|---|
 | W A S D Q E, arrows | fly, look; Shift to go fast |
 | + and - | the hour; Page Up and Down: the month; N: the four moments |
-| Tab, B, T, H, R | next view, bricks, words, help, read the shaders again |
+| Tab, B, T, H, R | next view, bricks, words, help, restart required to reload shaders |
 | O or wheel | the telescope |
 | G | aim at the Grande Cascade, or say that it is hidden |
 | F1, F2 | credits; French or English |

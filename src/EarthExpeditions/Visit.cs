@@ -37,7 +37,7 @@ internal static class Visit
                 case GlfwKey.T: eye = eye with { Mots = !eye.Mots }; break;
                 case GlfwKey.F1: credits = !credits; break;
                 case GlfwKey.B: eye = eye with { Briques = eye.Briques.Length == 0 ? new float[16] : [] }; break;
-                case GlfwKey.R: try { scene.Reload(); Console.WriteLine(Texts.Of("Shaders relus", "Shaders reloaded")); } catch (InvalidDataException e) { Console.WriteLine(e.Message); } break;
+                case GlfwKey.R: Console.WriteLine(Texts.Of("Redémarrez pour recharger les shaders.", "Restart to reload shaders.")); break;
             }
         };
         while (!window.ShouldClose && !leave)

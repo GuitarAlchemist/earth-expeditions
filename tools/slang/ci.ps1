@@ -40,6 +40,12 @@ Invoke-Dotnet -Arguments @('run','--project','tools/slang','-c','Release','--','
 Invoke-Dotnet -Arguments @('build','src/EarthExpeditions','-c','Release')
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shader-runtime-check')
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shader-check')
+Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shaders','glsl','--shader-module-receipt',(Join-Path $root 'glsl-modules.json'))
+Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shader-module-receipt',(Join-Path $root 'slang-modules.json'))
+$gp=Get-Content -LiteralPath (Join-Path $root 'glsl-modules.json') -Raw | ConvertFrom-Json
+$sp=Get-Content -LiteralPath (Join-Path $root 'slang-modules.json') -Raw | ConvertFrom-Json
+if($gp.Backend -ne 'glsl' -or $sp.Backend -ne 'slang' -or $gp.AssemblySha -ne $sp.AssemblySha -or (($gp.ShaderSha | ConvertTo-Json -Compress) -eq ($sp.ShaderSha | ConvertTo-Json -Compress))){throw 'Independent module pins do not identify distinct backends.'}
+
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--check')
 $publish = Join-Path $root 'publish'
 Invoke-Dotnet -Arguments @('publish','src/EarthExpeditions','-c','Release','--no-restore','-o',$publish)

@@ -61,7 +61,7 @@ Les vues d'un fichier `--views` portent une heure légale française : `2026-07-
 |---|---|
 | W A S D Q E, flèches | voler, regarder ; Maj pour aller vite |
 | + et - | l'heure ; Page haut et bas : le mois ; N : les quatre moments |
-| Tab, B, T, H, R | vue suivante, briques, textes, aide, relire les shaders |
+| Tab, B, T, H, R | vue suivante, briques, textes, aide, redémarrer pour recharger les shaders |
 | O ou molette | la lunette |
 | G | viser la Grande Cascade, ou dire qu'elle est cachée |
 | F1, F2 | crédits ; français ou anglais |

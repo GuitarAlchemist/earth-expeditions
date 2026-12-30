@@ -9,7 +9,7 @@ using Pack = EarthExpeditions.Pack;
 
 // EarthExpeditions [--lang fr|en] [--shaders glsl|slang] [--pack DIR [--unpinned-pack] | --packs DIR] [--packs-key PUBLIC] [--reserve DIR] [--views FILE.json --capture DIR] [--size W H] [--samples N]
 // EarthExpeditions --import DIR | --places | --back | --forget | --check     none of these opens a window
-string? capture = null, viewsPath = null; var home = AppContext.BaseDirectory; string? packed = null, packKey = null; string reserve = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthExpeditions", "places"); string pack = Path.Combine(home, "packs", "gavarnie"); var size = new int2(1600, 900); int samples = 4; bool check = false, start = false, pinned = true, places = false, back = false, forget = false; bool slang = true, shaderCheck = false, runtimeShaderCheck = false; string? asked = null, bring = null, chosen = null;
+string? capture = null, viewsPath = null; var home = AppContext.BaseDirectory; string? packed = null, packKey = null; string reserve = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthExpeditions", "places"); string pack = Path.Combine(home, "packs", "gavarnie"); var size = new int2(1600, 900); int samples = 4; bool check = false, start = false, pinned = true, places = false, back = false, forget = false; bool slang = true, shaderCheck = false, runtimeShaderCheck = false; string? asked = null, bring = null, chosen = null, moduleReceipt = null;
 for (int i = 0; i < args.Length; i++)
     switch (args[i])
     {
@@ -31,15 +31,21 @@ for (int i = 0; i < args.Length; i++)
         case "--check": check = true; break;
         case "--shader-check": shaderCheck = true; break;
         case "--shader-runtime-check": runtimeShaderCheck = true; break;
+        case "--shader-module-receipt" when i+1<args.Length: moduleReceipt=args[++i];break;
         case "--start-screens": start = true; break; // with --capture: saves the logo and credits screens
         default: Texts.French = Language.Now(asked, kept: capture is null); Console.Error.WriteLine(Texts.Of($"Argument inconnu : {args[i]}", $"Unknown argument: {args[i]}")); return 2;
     }
 Texts.French = capture is not null ? asked != "en" : Language.Now(asked, kept: true); // a capture never depends on this computer's own language
 try
 {
-    if (runtimeShaderCheck || shaderCheck || check)
+    if (runtimeShaderCheck || shaderCheck || check || moduleReceipt is not null)
     {
         Shaders.Choose(slang);
+        if(moduleReceipt is not null)
+        {
+            new ShaderModuleReceipt(1,slang?"slang":"glsl",ShaderCaptureReceipt.HashFile(typeof(Shaders).Assembly.Location),Shaders.LoadedHashes()).Write(moduleReceipt);
+            return 0;
+        }
         if (runtimeShaderCheck) return EngineChecks.RuntimeShaders();
         if (shaderCheck) return EngineChecks.ShaderChecks(slang);
         return EngineChecks.Run(slang);
@@ -60,7 +66,7 @@ try
         Console.WriteLine(s is null ? Texts.Of("Aucun lieu gardé", "No place kept") : Texts.Of($"Montré : {s.Now}\nGardé pour revenir : {s.Before?.ToString() ?? "rien"}\nPlace prise : {Mb(shelf.Used())}", $"Shown: {s.Now}\nKept to go back to: {s.Before?.ToString() ?? "nothing"}\nRoom taken: {Mb(shelf.Used())}")); return 0;
     }
     Shaders.Choose(slang); // Entire Slang set admitted before a window or a Vulkan allocation.
-    if(capture is not null)Shaders.Freeze(); // same exact module bytes throughout this capture
+    Shaders.Freeze(); // one exact immutable set for overlay and every scene pipeline until restart
     View[] views = viewsPath is null ? View.Start : View.Load(viewsPath);
     if (capture is not null)
     {
@@ -100,7 +106,7 @@ try
                 shaderFrames.Add(ShaderCaptureReceipt.Record(capture,v,gpu.Size.Width,gpu.Size.Height,scene.Exposure));
             }
             var shaderPins=Shaders.LoadedHashes();
-            new ShaderCaptureReceipt(1,slang?"slang":"glsl",ShaderCaptureReceipt.HashFile(typeof(Shaders).Assembly.Location),files!.ManifestSha,gpu.Name,
+            new ShaderCaptureReceipt(2,slang?"slang":"glsl",ShaderCaptureReceipt.HashFile(typeof(Shaders).Assembly.Location),files!.ManifestSha,gpu.AdapterIdentity,
                 ShaderCaptureReceipt.Sha(System.Text.Encoding.UTF8.GetBytes(Environment.MachineName)),(int)gpu.Samples,Texts.French,shaderPins,[..shaderFrames]).Write(capture);
             return 0;
         }

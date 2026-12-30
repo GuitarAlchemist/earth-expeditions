@@ -22,22 +22,20 @@ internal static class ImageChecks
 
     public static void Run(Report r, string? images, string? baseline)
     {
-        r.Part(3, "comparison", () => Itself(r)); Baseline? b = null; r.Part(3, "baseline", () => { b = Baseline.Read(); r.Say(b.Seasons.Select(s => Moment.Parse(s.Date).Utc).ToHashSet().SetEquals(Season.Ready.Select(s => s.Utc)), "the reference pictures are the app's own four seasons, at their hours, by one camera"); }); if (b is null) return;
+        r.Part(3, "comparison", () => { Itself(r);PairContractTests(r); }); Baseline? b = null; r.Part(3, "baseline", () => { b = Baseline.Read(); r.Say(b.Seasons.Select(s => Moment.Parse(s.Date).Utc).ToHashSet().SetEquals(Season.Ready.Select(s => s.Utc)), "the reference pictures are the app's own four seasons, at their hours, by one camera"); }); if (b is null) return;
         foreach (var s in b.Seasons) r.Part(3, s.Name, () => One(r, b, s, images, baseline));
         r.Part(3, "pictures", () => { r.NotRun("no shimmer and no seam while the eye moves", "it needs pictures that follow each other"); });
     }
 
     // Independent same-run shader A/B comparator. The older fixed-reference check
     // intentionally stays separate: a fresh Windows GLSL render need not be the old Linux PNG.
-    public static void ShaderPair(Report r,string images,string baseline)
+    public static void ShaderPair(Report r,string images,string baseline,string slangPins,string glslPins)
     {
         r.Part(3,"shader-pair comparator",()=>Itself(r));
         r.Part(3,"shader-pair provenance",()=>{
             var a=ShaderCaptureReceipt.Read(baseline);var b=ShaderCaptureReceipt.Read(images);var limits=Baseline.Read();
             void Need(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
-            Need(a.Backend=="glsl"&&b.Backend=="slang","expected GLSL oracle then Slang capture");
-            Need(a.AssemblySha==b.AssemblySha&&a.PackSha==b.PackSha&&a.Renderer==b.Renderer&&a.MachineSha==b.MachineSha&&a.Samples==b.Samples&&a.French==b.French,"shader pair app, pack, renderer, machine, samples or language differ");
-            Need(a.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name))&&b.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name)),"shader pair needs exact four season names");
+            ValidatePair(a,b,ShaderModuleReceipt.Read(glslPins),ShaderModuleReceipt.Read(slangPins),limits);
             r.Say(true,"paired actual capture receipts match app/pack/renderer/settings",a.PackSha);
             foreach(var old in a.Frames)
             {
@@ -61,6 +59,44 @@ internal static class ImageChecks
             }
         });
         r.Part(3,"shader-pair limitations",()=>r.NotRun("temporal shimmer, live card performance and physical appearance","four still images do not establish these"));
+    }
+
+    private static void ValidatePair(ShaderCaptureReceipt a,ShaderCaptureReceipt b,ShaderModuleReceipt p,ShaderModuleReceipt q,Baseline limits)
+    {
+        void Need(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
+        p.Guard();q.Guard();
+        Need(a.Backend=="glsl"&&b.Backend=="slang"&&p.Backend=="glsl"&&q.Backend=="slang","expected GLSL oracle then Slang capture/pins");
+        Need(a.AssemblySha==b.AssemblySha&&a.AssemblySha==p.AssemblySha&&b.AssemblySha==q.AssemblySha&&a.PackSha==b.PackSha&&a.Renderer==b.Renderer&&a.MachineSha==b.MachineSha&&a.Samples==b.Samples&&a.French==b.French,"shader pair app, pack, renderer, machine, samples or language differ");
+        Need(a.Renderer.Split(':').Length==5&&!a.Renderer.EndsWith(":unknown",StringComparison.Ordinal),"exact Vulkan adapter identity required");
+        Need(a.ShaderSha.SequenceEqual(p.ShaderSha)&&b.ShaderSha.SequenceEqual(q.ShaderSha)&&!p.ShaderSha.SequenceEqual(q.ShaderSha),"actual backend stage pins differ or identical backend relabelled");
+        Need(a.Frames.Length==limits.Seasons.Length&&b.Frames.Length==limits.Seasons.Length&&a.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name))&&b.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name)),"shader pair needs exact four season names");
+        foreach(var expected in limits.Seasons)
+        {
+            var old=a.Frames.Single(v=>v.Name==expected.Name);var now=b.Frames.Single(v=>v.Name==expected.Name);
+            var pose=old.Resolved;
+            Need(pose.Utc==Moment.Parse(expected.Date).Utc&&now.Resolved.Utc==pose.Utc,"wrong seasonal UTC: "+expected.Name);
+            Need(pose.X==limits.View.X&&pose.Y==limits.View.Y&&pose.Az==limits.View.Az&&pose.El==limits.View.El&&pose.Fov==limits.View.Fov&&pose.Roulis==limits.View.Roulis&&pose.Lunette==limits.View.Lunette,"wrong reference camera: "+expected.Name);
+            Need(old.ViewSha==pose.Sha()&&now.ViewSha==now.Resolved.Sha()&&old.ViewSha==now.ViewSha&&old.Width==now.Width&&old.Height==now.Height&&old.Exposure==now.Exposure,"different resolved view or exposure: "+old.Name);
+            Need(old.Width==limits.Width&&old.Height==limits.Height,"dimensions must match fixed regional boxes: "+old.Name);
+        }
+    }
+    private static void PairContractTests(Report r)
+    {
+        var limits=Baseline.Read();var h=new string('a',64);var other=new string('b',64);
+        var aPins=new SortedDictionary<string,string>(SlangSet.Stages.ToDictionary(n=>n,n=>h),StringComparer.Ordinal);
+        var bPins=new SortedDictionary<string,string>(SlangSet.Stages.ToDictionary(n=>n,n=>other),StringComparer.Ordinal);
+        var frames=limits.Seasons.Select(s=>{var p=ShaderCaptureReceipt.Pose.Of(limits.View with{Nom=s.Name,When=Moment.Parse(s.Date)});return new ShaderCaptureReceipt.Frame(s.Name,p,p.Sha(),limits.Width,limits.Height,h,1);}).ToArray();
+        var a=new ShaderCaptureReceipt(2,"glsl",h,h,"11111111:22222222:33333333:44444444:55555555555555555555555555555555",h,4,true,aPins,frames);
+        var b=a with{Backend="slang",ShaderSha=bPins};
+        var p=new ShaderModuleReceipt(1,"glsl",h,aPins);var q=new ShaderModuleReceipt(1,"slang",h,bPins);
+        ValidatePair(a,b,p,q,limits);r.Say(true,"paired distinct backend, dates, camera and module pins admitted");
+        r.Refused(()=>ValidatePair(a,b with{ShaderSha=aPins},p,q,limits),"GLSL capture relabelled as Slang");
+        r.Refused(()=>ValidatePair(a,b with{ShaderSha=aPins},p,q with{ShaderSha=aPins},limits),"both pin receipts carry identical backend");
+        var wrong=frames.ToArray();var f0=wrong[0];var time=f0.Resolved with{Utc=wrong[1].Resolved.Utc};wrong[0]=f0 with{Resolved=time,ViewSha=time.Sha()};
+        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits),"same incorrect date in both captures");
+        wrong=frames.ToArray();var camera=f0.Resolved with{Az=f0.Resolved.Az+1};wrong[0]=f0 with{Resolved=camera,ViewSha=camera.Sha()};
+        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits),"same incorrect regional camera in both captures");
+        r.Refused(()=>ValidatePair(a,b with{Renderer="DiscreteGpu"},p,q,limits),"generic GPU class instead of exact adapter");
     }
 
     private static void One(Report r, Baseline b, Baseline.Season s, string? images, string? baseline)

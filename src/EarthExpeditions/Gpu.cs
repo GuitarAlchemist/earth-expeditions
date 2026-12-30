@@ -20,7 +20,7 @@ internal sealed unsafe class Gpu : IDisposable
     private const VkFormat Screen = VkFormat.B8G8R8A8SRGB, Light = VkFormat.R16G16B16A16SFloat, Depth = VkFormat.D32SFloat;
     public const VkShaderStageFlags Both = VkShaderStageFlags.VertexBit | VkShaderStageFlags.FragmentBit;
     private readonly Instance instance; private readonly VkSurfaceKHR surface; private readonly PhysicalDevice physical; private readonly Queue queue;
-    public readonly Device Device; public readonly VkRenderPass ScenePass, ScreenPass; public readonly VkSampleCountFlags Samples; public readonly bool Anisotropy; public readonly string Name;
+    public readonly Device Device; public readonly VkRenderPass ScenePass, ScreenPass; public readonly VkSampleCountFlags Samples; public readonly bool Anisotropy; public readonly string Name, AdapterIdentity;
     private readonly VkCommandPool[] pools = new VkCommandPool[Frames]; private readonly CommandBuffer[] commands = new CommandBuffer[Frames]; private readonly VkFence[] fences = new VkFence[Frames]; private readonly VkSemaphore[] acquired = new VkSemaphore[Frames];
     private VkExtent2D extent; private VkSwapchainKHR swapchain; private VkImage[] images = []; private VkImageView[] views = []; private VkFramebuffer[] screens = []; private VkSemaphore[] done = []; private GpuBuffer? readback; private bool stale; private int frame;
     private sealed record Target(Texture Many, Texture Depth, Texture Light, VkFramebuffer Frame);
@@ -35,6 +35,10 @@ internal sealed unsafe class Gpu : IDisposable
         instance = Vulkan.CreateInstance(new Instance.CreateInfo { AppInfo = new VkApplicationInfo { ApiVersion = (1 << 22) | (3 << 12) }, EnabledExtensions = wanted, EnabledLayers = [] });
         if (Glfw.CreateWindowSurface(instance.VkHandle, window, out var raw) != 0) throw new InvalidOperationException("No window surface");
         surface = new VkSurfaceKHR((nint)raw); (physical, var family) = Pick(); var props = physical.GetProperties(); Name = props.DeviceType.ToString();
+        var identity=new VkPhysicalDeviceIdProperties();var props2=new VkPhysicalDeviceProperties2{Next=&identity};physical.GetProperties2(ref props2);
+        var uuid=Convert.ToHexStringLower(new ReadOnlySpan<byte>(identity.DeviceUUID,16));
+        if(uuid.All(c=>c=='0'))uuid="unknown"; // interactive rendering remains available; parity receipt will refuse this identity
+        AdapterIdentity=$"{props.VendorID:x8}:{props.DeviceID:x8}:{props.DriverVersion:x8}:{props.ApiVersion:x8}:{uuid}";
         var can = physical.GetFeatures(); Anisotropy = can.SamplerAnisotropy; var features = new VkPhysicalDeviceFeatures { SamplerAnisotropy = can.SamplerAnisotropy };
         var limits = props.Limits.FramebufferColorSampleCounts & props.Limits.FramebufferDepthSampleCounts; Samples = (VkSampleCountFlags)samples; if ((limits & Samples) == 0) Samples = VkSampleCountFlags._1Bit;
         var priority = 1f; var ask = new VkDeviceQueueCreateInfo { QueueFamilyIndex = family, QueueCount = 1, QueuePriorities = &priority };
