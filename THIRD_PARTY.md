@@ -13,7 +13,7 @@ From [GuitarAlchemist/ga-brutal](https://github.com/GuitarAlchemist/ga-brutal), 
 
 The window, the Vulkan bindings and the shader compiler are the `Ahwoo.Brutal.*` NuGet packages, copyright (c) 2024 Ahwoo Limited, under the [BRUTAL License v1.0](LICENSES/BRUTAL/LICENSE.txt). It adds conditions to an MIT-like grant, for any product given to end users:
 
-- the official logo, unaltered, shown before the app's main function: done at start, for three seconds;
+- the official logo, unaltered, shown before the app's main function: done at start and before any capture, for three seconds of frames that reached the screen; the file's SHA-256 is checked each time;
 - the BRUTAL copyright in the credits: key F1;
 - [NOTICE.txt](NOTICE.txt) beside every copy: the build copies it.
 
@@ -25,8 +25,16 @@ Notices of the native parts, copied from the packages: [LICENSES/BRUTAL](LICENSE
 
 ## Place data, not in this repository
 
+Every map of a place names its sources in its `pack.json`, and says whether it is a survey or made from one.
+
 | Data | Owner | Terms | Used for |
 |---|---|---|---|
-| LiDAR HD terrain and canopy, BD ORTHO, CoSIA | IGN | Licence Ouverte 2.0 | Relief at 1 m, trees, ground kinds, fine colour grain |
-| Copernicus DEM GLO-30 | DLR e.V. and Airbus Defence and Space, provided under Copernicus by the European Union and ESA | COPDEM-30 licence | Relief outside France, 8.5 % of the map |
-| Sentinel-2, 24 June 2023 | European Union, Copernicus | Copernicus Sentinel terms | Where snow and plants stand |
+| LiDAR HD terrain and canopy, flights of August 2021; BD ORTHO; CoSIA 2021-2023 | IGN | Licence Ouverte 2.0 (Etalab): any use, naming the source and its date | Relief at 1 m, trees, ground kinds, fine colour grain |
+| Copernicus DEM GLO-30 | DLR e.V. and Airbus Defence and Space, provided under Copernicus by the European Union and ESA | COPDEM-30 licence: use, adaptation and redistribution with its notices, which bind those who receive it | Relief outside France, 8.5 % of the map |
+| Sentinel-2, 24 June 2023 | European Union, Copernicus | [Copernicus Sentinel licence](https://ads.atmosphere.copernicus.eu/licences/ec-sentinel): reproduction, distribution and adaptation; "Contains modified Copernicus Sentinel data 2023" | Where snow and plants stand |
+
+ESA WorldCover served an early sketch outside this app. No map and no program here uses it.
+
+## One photograph, looked at
+
+[Cirque de Gavarnie 10 August 2019 - 1](https://commons.wikimedia.org/wiki/File:Cirque_de_Gavarnie_10_August_2019_-_1.jpg), Alexey Komarov, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is not in this repository, nor is any pixel of it, crop, texture or trained model. It was measured: how thick and how regular the limestone beds look, how dark walls and forest are next to snow. The shaders draw their own beds from numbers chosen to come close to those measures. A picture that shows the photograph beside the app must carry its author, its licence and its address.

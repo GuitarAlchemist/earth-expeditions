@@ -17,7 +17,8 @@ internal sealed record View
     public float Roulis { get; init; }
     public float Fov { get; init; } = 60;
     /// <summary>French legal time, summer time included.</summary>
-    public DateTime Date { get; init; } = new(2026, 7, 5, 13, 45, 0);
+    public string Date { init => When = Moment.Parse(value); }
+    [System.Text.Json.Serialization.JsonIgnore] public Moment When { get; init; } = Season.Ready[2].When;
     public float Trouble { get; init; } = 1;
     /// <summary>0: chosen from the light. Clarte then moves it, in stops.</summary>
     public float Exposition { get; init; }
@@ -28,6 +29,43 @@ internal sealed record View
     /// <summary>A share from 0 to 1 per brick; missing ones are on.</summary>
     public float[] Briques { get; init; } = [];
     public bool Mots { get; init; }
+    private const long FileLimit = 1 << 20; private const int Most = 256;
+
+    /// <summary>Views from a file: plain names that can only become files of the capture folder, and numbers that are numbers.</summary>
+    public static View[] Load(string path)
+    {
+        var file = new FileInfo(LocalPath(path)); if (!file.Exists) throw new InvalidDataException($"{path} is missing"); if (file.Length > FileLimit) throw new InvalidDataException($"{path}: over 1 MB");
+        var views = JsonSerializer.Deserialize<View[]>(File.ReadAllText(file.FullName), Json) ?? []; if (views.Length is 0 or > Most) throw new InvalidDataException($"{path}: 1 to {Most} views expected"); var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in views)
+        {
+            if (v is null) throw new InvalidDataException($"{path}: an empty view"); CheckName(v.Nom); if (!names.Add(v.Nom)) throw new InvalidDataException($"Two views are named {v.Nom}");
+            float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
+            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Fov is < 1 or > 150 || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.Briques.Length > 16) throw new InvalidDataException($"{v.Nom}: a value is out of range");
+        }
+        return views;
+    }
+
+    public static void CheckName(string? name)
+    {
+        bool plain = name is { Length: > 0 and <= 64 } && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && char.IsAsciiLetterOrDigit(name[0]); string upper = name?.ToUpperInvariant() ?? "";
+        if (!plain || upper is "CON" or "PRN" or "AUX" or "NUL" || (upper.Length == 4 && (upper.StartsWith("COM", StringComparison.Ordinal) || upper.StartsWith("LPT", StringComparison.Ordinal)) && char.IsAsciiDigit(upper[3]))) throw new InvalidDataException($"View name refused: {name}. Letters without accents, digits, - and _ only");
+    }
+
+    /// <summary>A full path on this machine: no network share, no device.</summary>
+    public static string LocalPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal)) throw new InvalidDataException($"Not a local path: {path}");
+        var full = Path.GetFullPath(path); if (full.StartsWith(@"\\", StringComparison.Ordinal)) throw new InvalidDataException($"Not a local path: {path}");
+        if (OperatingSystem.IsWindows() && Path.GetPathRoot(full) is { Length: > 0 } root && new DriveInfo(root).DriveType == DriveType.Network) throw new InvalidDataException($"Not a local path: {path}"); return full;
+    }
+
+    /// <summary>Makes the capture folder and refuses it if a link stands there or if any picture already does.</summary>
+    public static string CaptureFolder(string path, IEnumerable<string> names)
+    {
+        var folder = new DirectoryInfo(LocalPath(path)); folder.Create(); if (folder.LinkTarget is not null || (folder.Attributes & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException($"{path} is a link");
+        foreach (var n in names) { CheckName(n); if (Path.Exists(Path.Combine(folder.FullName, n + ".png"))) throw new InvalidDataException($"{n}.png is already in {path}: nothing is overwritten"); } return folder.FullName;
+    }
+
     public Vector3 Eye => new(X, Y, Z);
     public (Vector3 Right, Vector3 Up, Vector3 Ahead) Axes()
     {

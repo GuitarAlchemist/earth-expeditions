@@ -15,11 +15,11 @@ internal sealed unsafe class Scene : IDisposable
     private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop; private bool built;
     public Lighting Light { get; private set; } = null!; public int Triangles, Draws; public long MapBytes => still.Concat(moving).Sum(t => t.Bytes);
 
-    public Scene(Gpu gpu, string folder)
+    public Scene(Gpu gpu, Pack pack)
     {
-        this.gpu = gpu; Ground = new(folder); patches = Split(Ground.Near); const VkFormat r32 = VkFormat.R32SFloat, rgba = VkFormat.R8G8B8A8UNorm;
+        this.gpu = gpu; Ground = new(pack); patches = Split(Ground.Near); const VkFormat r32 = VkFormat.R32SFloat, rgba = VkFormat.R8G8B8A8UNorm;
         (string Name, int Side, VkFormat Format, int Bytes, bool Reduced)[] files = [("hauteur.r32f", 5001, r32, 4, false), ("loin.r32f", 2001, r32, 4, false), ("normale.rg16s", 5001, VkFormat.R16G16SNorm, 4, true), ("masque-a.rgba8", 5001, rgba, 4, true), ("masque-b.rgba8", 5001, rgba, 4, true), ("detail.rgba8", 5001, rgba, 4, true), ("loin-masque.rgba8", 1001, rgba, 4, true), ("ciel-vu.rgba16f", 1001, VkFormat.R16G16B16A16SFloat, 8, false)];
-        foreach (var f in files) still.Add(gpu.MakeTexture(File.ReadAllBytes(Path.Combine(folder, f.Name)), f.Side, f.Side, f.Format, f.Bytes, f.Reduced, f.Name));
+        foreach (var f in files) still.Add(gpu.MakeTexture(f.Format == r32 ? MemoryMarshal.AsBytes((f.Name[0] == 'h' ? Ground.Near : Ground.Far).AsSpan()) : pack.Read(f.Name), f.Side, f.Side, f.Format, f.Bytes, f.Reduced, f.Name));
         clamp = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge, 8); turn = gpu.MakeSampler(VkSamplerAddressMode.Repeat); screen = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge); var d = gpu.Device;
         setLayout = d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.UniformBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, .. Enumerable.Range(1, Maps).Select(i => new VkDescriptorSetLayoutBinding { Binding = i, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both })] }, null);
         lightLayout = d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null);

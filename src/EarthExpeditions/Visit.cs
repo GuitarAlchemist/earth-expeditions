@@ -9,17 +9,17 @@ internal static class Visit
 {
     public static int Run(GlfwWindow window, Gpu gpu, Scene scene, Overlay words, View[] views, Func<View, View> stand, Func<View, string?, bool, bool> draw)
     {
-        int at = 0, ready = -1; var eye = stand(views[0]) with { Mots = true }; bool help = true, credits = false; var held = new HashSet<GlfwKey>(); (DateTime Date, float Haze, int Step) lit = default; Task<Lighting>? work = null; (DateTime, float, int) asked = default;
-        scene.Set(Lighting.Make(scene.Ground, new(eye.Date), eye.Trouble, 2)); lit = (eye.Date, eye.Trouble, 2);
+        int at = 0, ready = -1; var eye = stand(views[0]) with { Mots = true }; bool help = true, credits = false; var held = new HashSet<GlfwKey>(); (Moment Date, float Haze, int Step) lit = default; Task<Lighting>? work = null; (Moment, float, int) asked = default;
+        scene.Set(Lighting.Make(scene.Ground, eye.When, eye.Trouble, 2)); lit = (eye.When, eye.Trouble, 2);
         window.OnKey += (_, key, _, action, _) =>
         {
             if (action == GlfwKeyAction.Release) held.Remove(key); else held.Add(key); if (action != GlfwKeyAction.Press) return;
             switch (key)
             {
-                case GlfwKey.Tab: at = (at + 1) % views.Length; eye = stand(views[at]) with { Mots = eye.Mots, Date = eye.Date }; break;
-                case GlfwKey.N: ready = (ready + 1) % Season.Ready.Length; eye = eye with { Date = Season.Ready[ready].When }; break;
-                case GlfwKey.PageUp: eye = eye with { Date = eye.Date.AddMonths(1) }; break;
-                case GlfwKey.PageDown: eye = eye with { Date = eye.Date.AddMonths(-1) }; break;
+                case GlfwKey.Tab: at = (at + 1) % views.Length; eye = stand(views[at]) with { Mots = eye.Mots, When = eye.When }; break;
+                case GlfwKey.N: ready = (ready + 1) % Season.Ready.Length; eye = eye with { When = Season.Ready[ready].When }; break;
+                case GlfwKey.PageUp: eye = eye with { When = eye.When.AddMonths(1) }; break;
+                case GlfwKey.PageDown: eye = eye with { When = eye.When.AddMonths(-1) }; break;
                 case GlfwKey.H: help = !help; break;
                 case GlfwKey.T: eye = eye with { Mots = !eye.Mots }; break;
                 case GlfwKey.F1: credits = !credits; break;
@@ -34,10 +34,10 @@ internal static class Visit
             if (credits) { words.Clear(); Screens.Credits(words, gpu.Size); if (gpu.Ready()) gpu.Draw(null, words.Draw, null); continue; }
             var (right, _, ahead) = eye.Axes(); float speed = held.Contains(GlfwKey.LeftShift) ? 200 : 20; var p = eye.Eye + (ahead * Axis(GlfwKey.W, GlfwKey.S) + right * Axis(GlfwKey.D, GlfwKey.A) + Vector3.UnitZ * Axis(GlfwKey.E, GlfwKey.Q)) * speed * dt; p.X = Math.Clamp(p.X, -2450, 2450); p.Y = Math.Clamp(p.Y, -2450, 2450); p.Z = Math.Max(p.Z, scene.Ground.Height(p.X, p.Y) + 1.7f);
             float hours = Axis(GlfwKey.Equal, GlfwKey.Minus) * dt * (held.Contains(GlfwKey.LeftShift) ? 4 : 1);
-            eye = eye with { X = p.X, Y = p.Y, Z = p.Z, Az = eye.Az + 40 * dt * Axis(GlfwKey.Right, GlfwKey.Left), El = Math.Clamp(eye.El + 30 * dt * Axis(GlfwKey.Up, GlfwKey.Down), -85, 85), Temps = (float)now, Date = eye.Date.AddHours(hours), Clarte = Math.Clamp(eye.Clarte + dt * Axis(GlfwKey.RightBracket, GlfwKey.LeftBracket), -4, 4) };
+            eye = eye with { X = p.X, Y = p.Y, Z = p.Z, Az = eye.Az + 40 * dt * Axis(GlfwKey.Right, GlfwKey.Left), El = Math.Clamp(eye.El + 30 * dt * Axis(GlfwKey.Up, GlfwKey.Down), -85, 85), Temps = (float)now, When = hours == 0 ? eye.When : eye.When.AddHours(hours), Clarte = Math.Clamp(eye.Clarte + dt * Axis(GlfwKey.RightBracket, GlfwKey.LeftBracket), -4, 4) };
             if (work is { IsCompleted: true }) { scene.Set(work.GetAwaiter().GetResult()); lit = asked; work = null; }
             // coarse while the hour turns, fine once it rests
-            int step = hours != 0 ? 5 : 2; if (work is null && (lit.Date != eye.Date || lit.Haze != eye.Trouble || lit.Step > step)) { asked = (eye.Date, eye.Trouble, step); var (d, h, s) = asked; work = Task.Run(() => Lighting.Make(scene.Ground, new(d), h, s)); }
+            int step = hours != 0 ? 5 : 2; if (work is null && (lit.Date != eye.When || lit.Haze != eye.Trouble || lit.Step > step)) { asked = (eye.When, eye.Trouble, step); var (d, h, s) = asked; work = Task.Run(() => Lighting.Make(scene.Ground, d, h, s)); }
             draw(eye, null, help);
         }
         work?.Wait(); return 0;

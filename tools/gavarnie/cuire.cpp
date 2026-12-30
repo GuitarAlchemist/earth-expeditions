@@ -1,17 +1,17 @@
-// Prepare la scene pour le moteur : donnees fixes (relief intact, normales, masques, teinte sans lumiere) et, par heure,
-// plafond d'ombre, lumiere ambiante, ciel. Le relief est celui de l'IGN, jamais modifie.
-#define SANS_MAIN
-#include "rendre.cpp"
+// Écrit les cartes lues par l'application. Le relief est celui des relevés, recopié sans modification ; le reste en est tiré.
+// Sources : IGN (LiDAR HD, BD ORTHO, CoSIA), Copernicus DEM hors de France, Sentinel-2 du 24 juin 2023. Rien d'autre.
+#include "relief.h"
 const int N=5001;
 static uint16_t demi(float f){union{float f;uint32_t u;}q{f};uint32_t s=(q.u>>16)&0x8000;int e=int((q.u>>23)&255)-112;uint32_t m=q.u&0x7fffff;if(e<=0)return s;if(e>=31)return s|0x7bff;return s|(e<<10)|((m+0x1000)>>13>1023?1023:(m+0x1000)>>13);}
 template<class T>static void ajoute(FILE*f,const std::vector<T>&a){fwrite(a.data(),sizeof(T),a.size(),f);}
 // chaine de reductions 2x2 (tailles du moteur : max(1,n>>i))
 template<class T,int K>static void mips(const std::string&p,std::vector<T>a,int w,int h,bool m1=true){FILE*f=fopen(p.c_str(),"wb");ajoute(f,a);while(m1&&(w>1||h>1)){int W=std::max(1,w/2),H=std::max(1,h/2);std::vector<T>b((size_t)W*H*K);par(H,[&](int j){for(int i=0;i<W;i++)for(int k=0;k<K;k++){double s=0,c=0;int x0=i*w/W,x1=std::max(x0+1,(i+1)*w/W),y0=j*h/H,y1=std::max(y0+1,(j+1)*h/H);for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){s+=a[((size_t)y*w+x)*K+k];c++;}s/=c;b[((size_t)j*W+i)*K+k]=(T)(std::is_floating_point<T>::value?s:std::floor(s+.5));}});a.swap(b);w=W;h=H;ajoute(f,a);}fclose(f);}
-int main(int ac,char**av){Args A;for(int i=1;i+1<ac;i+=2)A[av[i]]=av[i+1];auto f=[&](const char*k,float d){return A.count(k)?(float)atof(A[k].c_str()):d;};
+struct Scene{Grille p,l;std::vector<float>SL;};
+int main(int ac,char**av){Args A;for(int i=1;i+1<ac;i+=2)A[av[i]]=av[i+1];
  std::string O=A.count("sortie")?A["sortie"]:"scene";
- Scene S;S.nu=true;S.p.n=N;S.p.pas=1;S.p.x0=-2500;S.p.y1=2500;S.p.h=lire<float>("data/mesure_h.f32",(size_t)N*N);
+ Scene S;S.p.n=N;S.p.pas=1;S.p.x0=-2500;S.p.y1=2500;S.p.h=lire<float>("data/mesure_h.f32",(size_t)N*N);
  S.l.n=2001;S.l.pas=15;S.l.x0=-15000;S.l.y1=15000;S.l.h=lire<float>("data/loin_15m.f32",2001*2001);S.l.tx0=-2490;S.l.tx1=2490;S.l.ty0=-2490;S.l.ty1=2490;
- S.C=lire<uint8_t>("data/dessin_teinte.u8",(size_t)N*N*4);S.M=lire<uint8_t>("data/dessin_matiere.u8",(size_t)N*N*4);S.SL=lire<float>("data/s2_loin.f32",1001*1001*4);
+ S.SL=lire<float>("data/s2_loin.f32",1001*1001*4);
  auto mnh=lire<float>("data-ign/mnh-2m.bil",2501*2501);auto CO=lire<uint8_t>("data/cosia.u8",2501*2501);
  // donnees fixes seulement : l'heure et la saison se calculent dans l'application
   mips<float,1>(O+"/hauteur.r32f",S.p.h,N,N,false);mips<float,1>(O+"/loin.r32f",S.l.h,2001,2001,false);
@@ -34,6 +34,6 @@ int main(int ac,char**av){Args A;for(int i=1;i+1<ac;i+=2)A[av[i]]=av[i+1];auto f
   std::vector<uint8_t>tl(1001*1001*4);for(size_t i=0;i<1001*1001;i++){const float*p=&S.SL[i*4];float nd=(p[3]-p[0])/(p[3]+p[0]+1e-4f),lum=.3f*p[0]+.5f*p[1]+.2f*p[2];auto e=[](float t){return(uint8_t)(255*sat(t)+.5f);};float ne=ss(.34f,.52f,lum)*(1-ss(.12f,.28f,nd));tl[i*4]=e(ss(.24f,.5f,nd));tl[i*4+1]=e(ss(.42f,.6f,nd)*ss(.075f,.045f,lum));tl[i*4+2]=e(ne);tl[i*4+3]=e(lum/.4f);}mips<uint8_t,4>(O+"/loin-masque.rgba8",tl,1001,1001);
   // ciel vu par chaque pente, a 5 m : part moyenne et direction. Le relief seul.
   S.p.bati();S.l.bati();const int m=1001,nr=128;std::vector<uint16_t>cv((size_t)m*m*4);par(m,[&](int j){Rng r(j*7919+13);for(int i=0;i<m;i++){float x=std::min(2498.f,std::max(-2498.f,-2500.f+i*5)),y=std::min(2498.f,std::max(-2498.f,2500.f-j*5));V n=S.p.nor(x,y,2.5f);V o=V(x,y,S.p.haut(x,y))+n*.6f+V(0,0,.3f);V a,b;base(n,a,b);V s(0);float c=0;float dec=r.f(),de2=r.f();
-   for(int k=0;k<nr;k++){float u=(k+dec)/nr,p=6.2832f*std::fmod(k*.61803399f+de2,1.f),q=std::sqrt(u);V w=norm(a*(q*std::cos(p))+b*(q*std::sin(p))+n*std::sqrt(1-u));float t;int in,tr;if(!S.tir(o,w,.05f,2.5e4f,t,in,tr)){c++;s+=V(w.x,w.y,w.z-.5f);}}
+   for(int k=0;k<nr;k++){float u=(k+dec)/nr,p=6.2832f*std::fmod(k*.61803399f+de2,1.f),q=std::sqrt(u);V w=norm(a*(q*std::cos(p))+b*(q*std::sin(p))+n*std::sqrt(1-u));float t;if(!S.p.tir(o,w,.05f,2.5e4f,t)&&!S.l.tir(o,w,.05f,2.5e4f,t)){c++;s+=V(w.x,w.y,w.z-.5f);}}
    size_t z=((size_t)j*m+i)*4;cv[z]=demi(c/nr);cv[z+1]=demi(s.x/nr);cv[z+2]=demi(s.y/nr);cv[z+3]=demi(s.z/nr);}});ecrire(O+"/ciel-vu.rgba16f",cv);
  }

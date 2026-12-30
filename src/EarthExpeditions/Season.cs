@@ -24,8 +24,8 @@ internal sealed record Season(float SnowDay, float Leaves, float Autumn, float G
             Mist: (float)(0.25 + 0.75 * Math.Exp(-Math.Pow((h - 6.5) / 2.2, 2))) * Curve(y, (15, 0.6), (120, 0.8), (200, 0.35), (290, 1)));
     }
 
-    public static readonly (string Name, DateTime When)[] Ready =
+    public static readonly (string Name, Moment When)[] Ready =
     [
-        ("Hiver, matin", new(2026, 1, 28, 9, 45, 0)), ("Printemps, aube", new(2026, 5, 12, 7, 0, 0)), ("Été, midi", new(2026, 7, 5, 13, 45, 0)), ("Automne, fin de journée", new(2026, 10, 18, 16, 45, 0)),
+        ("Hiver, matin", Moment.FromLegal(new(2026, 1, 28, 9, 45, 0))), ("Printemps, aube", Moment.FromLegal(new(2026, 5, 12, 7, 0, 0))), ("Été, midi", Moment.FromLegal(new(2026, 7, 5, 13, 45, 0))), ("Automne, fin de journée", Moment.FromLegal(new(2026, 10, 18, 16, 45, 0))),
     ];
 }

@@ -78,11 +78,11 @@ internal sealed class Lighting
 internal sealed class Ground
 {
     public const int Side = 5001, FarSide = 2001, CanopySide = 2501; public readonly float[] Near, Far; private readonly byte[] canopy;
-    public Ground(string folder)
+    public Ground(Pack pack)
     {
-        Near = Read(folder, "hauteur.r32f", Side * Side); Far = Read(folder, "loin.r32f", FarSide * FarSide); canopy = File.ReadAllBytes(Path.Combine(folder, "canopee.r8")); if (canopy.Length != CanopySide * CanopySide) throw new InvalidDataException("canopee.r8");
+        Near = Read(pack, "hauteur.r32f"); Far = Read(pack, "loin.r32f"); canopy = pack.Read("canopee.r8");
     }
-    private static float[] Read(string folder, string name, int count) { var b = File.ReadAllBytes(Path.Combine(folder, name)); if (b.Length != count * 4) throw new InvalidDataException(name); return MemoryMarshal.Cast<byte, float>(b).ToArray(); }
+    private static float[] Read(Pack pack, string name) => MemoryMarshal.Cast<byte, float>(pack.Read(name)).ToArray();
     private static float Bilinear(float[] h, int n, float a, float b) { a = Math.Clamp(a, 0, n - 1.001f); b = Math.Clamp(b, 0, n - 1.001f); int i = (int)a, j = (int)b, k = j * n + i; a -= i; b -= j; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + n] * (1 - a) + h[k + n + 1] * a) * b; }
     public float Height(float x, float y) => MathF.Abs(x) < 2499.5f && MathF.Abs(y) < 2499.5f ? Bilinear(Near, Side, x + 2500, 2500 - y) : Bilinear(Far, FarSide, (x + 15000) / 15, (15000 - y) / 15);
     public Vector3 Normal(float x, float y, float e) => Vector3.Normalize(new((Height(x - e, y) - Height(x + e, y)) / (2 * e), (Height(x, y - e) - Height(x, y + e)) / (2 * e), 1));

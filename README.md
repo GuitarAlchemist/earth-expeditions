@@ -2,7 +2,7 @@
 
 Une visite de lieux terrestres à partir de relevés ouverts. Premier lieu : le **cirque de Gavarnie**, vu du plateau de Bellevue, dans les Pyrénées.
 
-**État : essai.** Le programme tourne sous Linux avec un rendu logiciel. Il n'a pas encore été essayé sous Windows ni sur une carte graphique, et il n'y a pas de version à télécharger. Les données du lieu ne sont pas dans ce dépôt.
+**État : essai.** Le programme tourne sous Linux avec un rendu logiciel. Il n'a pas encore été essayé sous Windows ni sur une carte graphique, et il n'y a pas de version à télécharger. Les contrôles automatiques, lancés à la main, ne disent rien d'une carte graphique. Les données du lieu ne sont pas dans ce dépôt.
 
 ## Ce qui est mesuré, calculé, supposé
 
@@ -30,6 +30,10 @@ dotnet run --project src/EarthExpeditions -c Release -- --check     # sans carte
 dotnet run --project src/EarthExpeditions -c Release -- --pack DOSSIER
 ```
 
+Un lieu se charge par sa liste, `pack.json`. Chaque fichier doit y figurer avec sa taille et son SHA-256, contrôlés avant tout usage. La liste elle-même doit être celle de cette version ; pour un lieu préparé soi-même, ajouter `--unpinned-pack`.
+
+Les vues d'un fichier `--views` portent une heure légale française : `2026-07-05T13:45`. L'heure sautée au printemps est refusée ; l'heure vécue deux fois en automne demande `+02:00` ou `+01:00`. Une image déjà présente n'est jamais remplacée.
+
 | Touches | |
 |---|---|
 | W A S D Q E, flèches | voler, regarder ; Maj pour aller vite |
@@ -43,4 +47,4 @@ dotnet run --project src/EarthExpeditions -c Release -- --pack DOSSIER
 
 Relief, photo aérienne et occupation du sol : IGN, Licence Ouverte 2.0. Relief hors de France : Copernicus DEM. Moteur : BRUTAL, copyright (c) 2024 Ahwoo Limited. Le détail est dans [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Aucune licence n'est encore choisie pour le code propre à ce dépôt : il est lisible, pas encore réutilisable. Les parties reprises gardent la leur.
+Aucune licence n'est encore choisie pour le code propre à ce dépôt : tous droits réservés jusqu'à ce choix, on peut le lire, pas le réutiliser. Les parties reprises gardent la leur.

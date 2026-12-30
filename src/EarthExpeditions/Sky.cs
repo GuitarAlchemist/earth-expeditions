@@ -2,16 +2,48 @@ using System.Numerics;
 
 namespace EarthExpeditions;
 
-/// <summary>The one shared state: a date and an hour at the plateau, in French legal time. The sun, the moon and the season come from it.</summary>
-internal sealed record Moment(DateTime Local)
+/// <summary>The one shared state: an instant, kept in UTC, at the plateau. The sun, the moon and the season come from it.
+/// French legal time is only a way to write it down.</summary>
+internal readonly record struct Moment
 {
     public const double Latitude = 42.70, Longitude = -0.012, GridTurn = 2.19; // degrees; the Lambert-93 grid's north is turned from true north here
-    public static bool Summer(DateTime local)
+    public const int FirstYear = 1996, LastYear = 2100; // the present summer time rule starts in 1996
+    public DateTime Utc { get; }
+    private Moment(DateTime utc) => Utc = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+
+    private static DateTime LastSunday(int year, int month) { var d = new DateTime(year, month, 31); return d.AddDays(-(int)d.DayOfWeek); }
+    /// <summary>Hours between French legal time and UTC. Both changes happen at 1:00 UTC.</summary>
+    public int Offset => Utc >= LastSunday(Utc.Year, 3).AddHours(1) && Utc < LastSunday(Utc.Year, 10).AddHours(1) ? 2 : 1;
+    public DateTime Local => DateTime.SpecifyKind(Utc.AddHours(Offset), DateTimeKind.Unspecified);
+
+    public static Moment FromUtc(DateTime utc) => utc.Year is < FirstYear or > LastYear ? throw new InvalidDataException($"The year must lie between {FirstYear} and {LastYear}") : new(utc);
+    public Moment AddHours(double hours) => FromUtc(Utc.AddHours(hours));
+
+    /// <summary>From French legal time. The hour skipped in spring is refused; the hour lived twice in autumn needs its offset, 2 for summer time or 1 for winter time.</summary>
+    public static Moment FromLegal(DateTime local, int? offset = null)
     {
-        static DateTime LastSunday(int year, int month) { var d = new DateTime(year, month, 31); return d.AddDays(-(int)d.DayOfWeek); }
-        return local >= LastSunday(local.Year, 3).AddHours(2) && local < LastSunday(local.Year, 10).AddHours(3);
+        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified); if (local.Year is < FirstYear or > LastYear) throw new InvalidDataException($"The year must lie between {FirstYear} and {LastYear}");
+        var fits = new[] { 2, 1 }.Where(o => new Moment(local.AddHours(-o)).Offset == o).ToArray(); var text = local.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        if (fits.Length == 0) throw new InvalidDataException($"{text} does not exist in France: clocks go from 2:00 to 3:00 that night");
+        if (offset is { } o) return fits.Contains(o) ? new(local.AddHours(-o)) : throw new InvalidDataException($"{text} is not at UTC+{o} in France");
+        return fits.Length == 1 ? new(local.AddHours(-fits[0])) : throw new InvalidDataException($"{text} happens twice in France: add +02:00 for the first, +01:00 for the second");
     }
-    public DateTime Utc => DateTime.SpecifyKind(Local.AddHours(Summer(Local) ? -2 : -1), DateTimeKind.Utc);
+
+    /// <summary>Reads 2026-07-05T13:45, as French legal time, or the same with +02:00, +01:00 or Z.</summary>
+    public static Moment Parse(string text)
+    {
+        var plain = System.Globalization.CultureInfo.InvariantCulture; const System.Globalization.DateTimeStyles none = System.Globalization.DateTimeStyles.None; string[] shapes = ["yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss"];
+        if (text.EndsWith('Z') && DateTime.TryParseExact(text[..^1], shapes, plain, none, out var utc)) return FromUtc(utc);
+        foreach (var (mark, offset) in new[] { ("+02:00", 2), ("+01:00", 1) }) if (text.EndsWith(mark, StringComparison.Ordinal) && DateTime.TryParseExact(text[..^6], shapes, plain, none, out var at)) return FromLegal(at, offset);
+        return DateTime.TryParseExact(text, shapes, plain, none, out var local) ? FromLegal(local) : throw new InvalidDataException($"Date not understood: {text}. Write it as 2026-07-05T13:45");
+    }
+
+    /// <summary>Same legal hour another month, for the live keys: a skipped hour becomes the next one, an hour lived twice the first.</summary>
+    public Moment AddMonths(int months)
+    {
+        var to = Local.AddMonths(months); if (to.Year is < FirstYear or > LastYear) return this; var summer = new Moment(to.AddHours(-2)); if (summer.Local == to) return summer; var winter = new Moment(to.AddHours(-1)); return winter; // in the skipped hour, winter time read an hour later
+    }
+
     private double Days => (Utc - new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc)).TotalDays;
     private static double Sin(double d) => Math.Sin(d * Math.PI / 180);
     private static double Cos(double d) => Math.Cos(d * Math.PI / 180);

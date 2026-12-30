@@ -14,7 +14,7 @@ internal static class Png
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) { int from = (y * width + x) * 4, to = y * stride + 1 + x * 3; raw[to] = bgra[from + 2]; raw[to + 1] = bgra[from + 1]; raw[to + 2] = bgra[from]; }
         using var packed = new MemoryStream(); using (var zlib = new ZLibStream(packed, CompressionLevel.Fastest, leaveOpen: true)) zlib.Write(raw);
         var header = new byte[13]; BinaryPrimitives.WriteInt32BigEndian(header, width); BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height); header[8] = 8; header[9] = 2;
-        using var file = File.Create(path); file.Write([137, 80, 78, 71, 13, 10, 26, 10]); Chunk(file, "IHDR", header); Chunk(file, "IDAT", packed.ToArray()); Chunk(file, "IEND", []);
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None); file.Write([137, 80, 78, 71, 13, 10, 26, 10]); Chunk(file, "IHDR", header); Chunk(file, "IDAT", packed.ToArray()); Chunk(file, "IEND", []);
     }
 
     private static void Chunk(Stream file, string type, ReadOnlySpan<byte> data)

@@ -188,7 +188,7 @@ internal sealed unsafe class Gpu : IDisposable
     private static bool Late(Func<VkResult> call) { try { return call() == VkResult.ErrorOutOfDateKHR; } catch (VkResultError e) when (e.Result == VkResult.ErrorOutOfDateKHR) { return true; } }
     private static void Area(CommandBuffer cb, VkExtent2D a) { cb.SetViewport(0, [new VkViewport { Width = a.Width, Height = a.Height, MinDepth = 0f, MaxDepth = 1f }]); cb.SetScissor(0, [new VkRect2D { Extent = a }]); }
 
-    /// <summary>Draws the scene, develops it to the window and presents. With a path, the frame is saved too.</summary>
+    /// <summary>Draws the scene, develops it to the window and presents: true once the frame was accepted for the screen. With a path, it is saved too.</summary>
     public bool Draw(Action<CommandBuffer, int>? scene, Action<CommandBuffer, int> develop, string? save)
     {
         int slot = frame % Frames, index = 0; Device.WaitForFences([fences[slot]], true, -1); if (Late(() => Device.AcquireNextImageKHR(swapchain, -1, acquired[slot], default, out index))) { stale = true; return false; }
@@ -205,8 +205,8 @@ internal sealed unsafe class Gpu : IDisposable
         cb.End(); var stage = VkPipelineStageFlags.ColorAttachmentOutputBit; var handle = cb.Handle; var wait = acquired[slot]; var signal = done[index];
         queue.Submit([new VkSubmitInfo { WaitSemaphoreCount = 1, WaitSemaphores = &wait, WaitDstStageMask = &stage, CommandBufferCount = 1, CommandBuffers = &handle, SignalSemaphoreCount = 1, SignalSemaphores = &signal }], fences[slot]);
         var shown = swapchain; int which = index; var present = new VkPresentInfoKHR { WaitSemaphoreCount = 1, WaitSemaphores = &signal, SwapchainCount = 1, Swapchains = &shown, ImageIndices = &which }; stale = Late(() => queue.PresentKHR(present)); frame++;
-        if (save is not null) { Device.WaitIdle(); Png.Save(save, new ReadOnlySpan<byte>((byte*)readback!.Mapped, extent.Width * extent.Height * 4), extent.Width, extent.Height); }
-        return true;
+        if (save is not null && !stale) { Device.WaitIdle(); Png.Save(save, new ReadOnlySpan<byte>((byte*)readback!.Mapped, extent.Width * extent.Height * 4), extent.Width, extent.Height); }
+        return !stale;
     }
 
     public void Dispose()

@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Version>0.1.0-preview</Version>
+    <DefineConstants Condition="'$(Developer)'=='true'">$(DefineConstants);DEVELOPER</DefineConstants>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <!-- Window, Vulkan bindings and GLSL compiler: BRUTAL License v1.0, see THIRD_PARTY.md. -->
