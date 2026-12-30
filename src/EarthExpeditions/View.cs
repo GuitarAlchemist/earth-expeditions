@@ -35,6 +35,23 @@ internal sealed record View
     // Weather is the thirteenth brick, unlike older bricks absent means OFF.
     public float Brick(int i) => i < Briques.Length ? Briques[i] : i == 12 ? 0 : 1;
     public View WithWeather() => this with { Briques = [.. Enumerable.Range(0,12).Select(Brick), 1f] };
+    public View ToggleBricks(ref float[]? weatherBricks)
+    {
+        if (weatherBricks is not null)
+        {
+            var saved = weatherBricks; weatherBricks = null;
+            return this with { Briques = saved };
+        }
+        if (Brick(12) > 0)
+        {
+            weatherBricks = [.. Briques]; return this with { Briques = new float[13] };
+        }
+        return this with { Briques = Briques.Length == 0 ? new float[16] : [] };
+    }
+    public void GuardWeatherBackend(bool slang)
+    {
+        if (!slang && Brick(12) > 0) throw new InvalidDataException("Experimental weather requires the Slang backend");
+    }
     public bool Mots { get; init; }
     /// <summary>In a capture: shows the keys too, as a live visit does.</summary>
     public bool Aide { get; init; }

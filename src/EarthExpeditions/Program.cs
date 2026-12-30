@@ -71,8 +71,7 @@ try
     Shaders.Freeze(); // one exact immutable set for overlay and every scene pipeline until restart
     View[] views = viewsPath is null ? View.Start : View.Load(viewsPath);
     if (weather) views = views.Select(v => v.WithWeather()).ToArray();
-    if (!slang && views.Any(v => v.Briques.Length > 12 && v.Briques[12] > 0))
-        throw new InvalidDataException("Experimental weather requires the Slang backend");
+    foreach (var view in views) view.GuardWeatherBackend(slang);
     if (capture is not null)
     {
         capture = View.CaptureFolder(capture, start ? ["logo", "credits"] : views.Select(v => v.Nom));

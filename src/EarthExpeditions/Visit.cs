@@ -36,11 +36,7 @@ internal static class Visit
                 case GlfwKey.H: help = !help; break;
                 case GlfwKey.T: eye = eye with { Mots = !eye.Mots }; break;
                 case GlfwKey.F1: credits = !credits; break;
-                case GlfwKey.B:
-                    if (weatherBricks is not null) { eye = eye with { Briques = weatherBricks }; weatherBricks = null; }
-                    else if (eye.Briques.Length > 12 && eye.Briques[12] > 0) { weatherBricks = eye.Briques; eye = eye with { Briques = new float[13] }; }
-                    else eye = eye with { Briques = eye.Briques.Length == 0 ? new float[16] : [] };
-                    break;
+                case GlfwKey.B: eye = eye.ToggleBricks(ref weatherBricks); break;
                 case GlfwKey.R: Console.WriteLine(Texts.Of("Redémarrez pour recharger les shaders.", "Restart to reload shaders.")); break;
             }
         };

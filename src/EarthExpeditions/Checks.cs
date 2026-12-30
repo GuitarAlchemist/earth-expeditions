@@ -157,9 +157,29 @@ internal static class Checks
         r.Say(legacy.Brick(12)==0 && wet.Brick(12)==1 && wet.Briques.Length==13 &&
             wet.Briques[..12].SequenceEqual(Enumerable.Range(0,12).Select(legacy.Brick)) &&
             legacy.Briques.Length==2, "weather is explicit and preserves every legacy brick");
+        // This is the exact method called by the live B key, not a duplicated mirror.
+        float[]? savedWeather = null;
+        var custom = wet with { X = 50, Y = 80, Az = 71, Temps = 31, Lunette = 19 };
+        var disabled = custom.ToggleBricks(ref savedWeather);
+        var restored = disabled.ToggleBricks(ref savedWeather);
+        r.Say(Enumerable.Range(0,13).All(i=>disabled.Brick(i)==0)&&
+            restored.Briques.SequenceEqual(custom.Briques)&&savedWeather is null&&
+            (restored with { Briques = custom.Briques }) == custom,
+            "weather B toggle switches all off and restores exact camera, clock and custom flags");
+        var oldOff = new View().ToggleBricks(ref savedWeather);
+        var oldOn = oldOff.ToggleBricks(ref savedWeather);
+        r.Say(oldOff.Briques.Length==16&&oldOff.Briques.All(v=>v==0)&&
+            Enumerable.Range(0,12).All(i=>oldOn.Brick(i)==1)&&oldOn.Brick(12)==0&&savedWeather is null,
+            "legacy B toggle never enables experimental weather");
+        wet.GuardWeatherBackend(true); legacy.GuardWeatherBackend(false);
+        r.Say(true,"Slang weather and old GLSL profiles admitted");
+        r.Refused(()=>wet.GuardWeatherBackend(false),"weather cannot silently use GLSL");
         string b13 = string.Join(",", Enumerable.Repeat("1",13));
         r.Say(Load("[{\"nom\":\"weather\",\"briques\":["+b13+"]}]")[0].Brick(12)==1, "explicit weather view is retained");
         r.Refused(() => Load("[{\"nom\":\"a\",\"briques\":["+b13+",1]}]"), "unknown extra weather brick");
+        foreach (string badWeather in new[] {"-0.1","1.01","1e30","null","\"on\""})
+            r.Refused(()=>Load("[{\"nom\":\"badweather\",\"briques\":["+string.Join(",",Enumerable.Repeat("1",12))+","+badWeather+"]}]"),
+                "invalid weather value "+badWeather);
         r.Refused(() => View.LocalPath(@"\\server\share"), "a network share"); r.Refused(() => View.LocalPath("//server/share"), "a network share, other slashes");
         var out1 = Path.Combine(room.FullName, "out"); View.CaptureFolder(out1, ["ete"]); File.WriteAllText(Path.Combine(out1, "ete.png"), "mine"); r.Refused(() => View.CaptureFolder(out1, ["ete"]), "a picture already there");
     }
