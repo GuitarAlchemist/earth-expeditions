@@ -11,7 +11,7 @@ internal sealed class Pack : IDisposable
 {
     public const int Format = 1, ManifestLimit = 64 * 1024; public const long Budget = 1L << 30;
     /// <summary>SHA-256 of the manifest this version was tried with. Another manifest is refused unless the visitor asks for it by --unpinned-pack.</summary>
-    public const string Pinned = "9cb6888848ef1c07876aceb0ed38a5f7011045f8924664b4246ec3e6ed4bdc71";
+    public const string Pinned = "565aff745a1b5eeeba9a3a97932fbc79a51994a4909aa3938cd306f9c589fde0";
 
     /// <summary>The one place this version shows, and the frame its numbers are in. Another place, or the same in another frame, would be drawn wrongly.</summary>
     public const string Place = "Cirque de Gavarnie", Frame = "Lambert-93, altitudes NGF-IGN69 en France, EGM2008 hors de France ; centre 452500, 6182500";

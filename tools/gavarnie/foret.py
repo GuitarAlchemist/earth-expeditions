@@ -38,8 +38,17 @@ e = K[np.clip(((2500 - y) / 2 + .5).astype(int), 0, 2500), np.clip(((x + 2500) /
 def part(c): return flou((K == c).astype('f4'), 6)[np.clip(((2500 - y) / 2 + .5).astype(int), 0, 2500), np.clip(((x + 2500) / 2 + .5).astype(int), 0, 2500)]
 feu = np.where(e == 3, 0, np.where(e == 4, 1, part(4) > part(3))); bas = h < 2.2; g = np.random.default_rng(7)
 genre = np.where(bas, 2, feu).astype('u4')   # 0 conifère, 1 feuillu, 2 buisson
+# le tronc le plus probable : le sommet d'arbre le plus proche, compté en largeurs de houppier. Il donne l'attache des branches ; 127 : aucun
+T = np.fromfile(f'{O}/arbres.f32', '<f4').reshape(-1, 4); cases = {}
+for k, (tx, ty) in enumerate(T[:, :2]): cases.setdefault((int(tx // 8), int(ty // 8)), []).append(k)
+vers = np.full((n, 2), 127, 'u4'); cl = np.stack([x // 8, y // 8], 1).astype(int); rang = np.lexsort((cl[:, 1], cl[:, 0])); cu, deb = np.unique(cl[rang], axis=0, return_index=True)
+for (cx, cy), g0 in zip(cu, np.split(rang, deb[1:])):
+    v = [k for a in (-1, 0, 1) for b in (-1, 0, 1) for k in cases.get((cx + a, cy + b), ())]
+    if not v: continue
+    v = np.array(v); dx, dy = T[v, 0] - x[g0, None], T[v, 1] - y[g0, None]; m = (np.hypot(dx, dy) / (1.2 + .22 * T[v, 2])).argmin(1); l = np.arange(len(g0)); dx, dy = dx[l, m], dy[l, m]; bon = (np.maximum(np.abs(dx), np.abs(dy)) < 7.8) & (h[g0] < T[v[m], 2] + 3) & (genre[g0] < 2)
+    vers[g0[bon]] = np.round(np.stack([dx, dy], 1)[bon] * 8 + 63).astype('u4')
 C = (np.clip((x + 2500) // 64, 0, 78) + 79 * np.clip((2500 - y) // 64, 0, 78)).astype(int); o = np.lexsort((g.random(n), C)); u16 = lambda a: np.clip(np.round(a), 0, 65535).astype('u4')
-a0 = u16((x + 2500) / 5000 * 65535) | u16((2500 - y) / 5000 * 65535) << 16; a1 = u16((z - 1300) / 2100 * 65535) | genre << 16 | (g.random(n) * 16383).astype('u4') << 18
+a0 = u16((x + 2500) / 5000 * 65535) | u16((2500 - y) / 5000 * 65535) << 16; a1 = u16((z - 1300) / 2100 * 65535) | genre << 16 | vers[:, 0] << 18 | vers[:, 1] << 25
 a2 = (np.round(nx * 127 + 128).astype('u4')) | np.round(ny * 127 + 128).astype('u4') << 8 | np.clip(prof * 12, 0, 255).astype('u4') << 16 | np.clip(h * 5, 0, 255).astype('u4') << 24
 np.stack([a0, a1, a2], 1)[o].astype('<u4').tofile(f'{O}/foret.bin'); nb = np.bincount(C, minlength=79 * 79); zz = z[o]; dep = np.concatenate([[0], np.cumsum(nb)[:-1]])
 lo = np.array([zz[d:d + m].min() if m else 0 for d, m in zip(dep, nb)]); hi = np.array([zz[d:d + m].max() if m else 0 for d, m in zip(dep, nb)])
