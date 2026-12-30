@@ -6,7 +6,7 @@ namespace EarthExpeditions.Qa;
 internal static partial class InstallChecks
 {
     /// <summary>Each source of the place's data, and the words of the credits screen that name it.</summary>
-    private static readonly Dictionary<string, string> Named = new() { ["ign-lidar-hd"] = "IGN, LiDAR HD", ["ign-bd-ortho"] = "BD ORTHO", ["ign-cosia"] = "CoSIA", ["copernicus-dem"] = "Copernicus WorldDEM-30", ["sentinel-2"] = "données Copernicus Sentinel modifiées", ["brutal"] = "BRUTAL game development framework is Copyright (c) 2024 Ahwoo Limited.", ["ga-brutal"] = "GuitarAlchemist/ga-brutal", ["letters"] = "DejaVu Sans" };
+    private static readonly Dictionary<string, string> Named = new() { ["ign-lidar-hd"] = "IGN, LiDAR HD", ["ign-bd-ortho"] = "BD ORTHO", ["ign-cosia"] = "CoSIA", ["copernicus-dem"] = "Copernicus WorldDEM-30", ["sentinel-2"] = "données Copernicus Sentinel modifiées", ["photo-gavarnie"] = "Wikimedia Commons, CC BY-SA 4.0", ["brutal"] = "BRUTAL game development framework is Copyright (c) 2024 Ahwoo Limited.", ["ga-brutal"] = "GuitarAlchemist/ga-brutal", ["letters"] = "DejaVu Sans" };
     [GeneratedRegex(@"System\.Net\b|HttpClient|WebRequest|TcpClient|UdpClient|Socket|\bDns\b|Process\.Start|DllImport|LibraryImport")] private static partial Regex Network();
     [GeneratedRegex(@"^    ""([\w-]+)"": """, RegexOptions.Multiline)] private static partial Regex PackSource();
     [GeneratedRegex(@"\((LICENSES/[^)]+|NOTICE\.txt)\)")] private static partial Regex Link();

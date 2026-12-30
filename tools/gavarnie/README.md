@@ -9,7 +9,8 @@ Ces programmes prennent les données ouvertes, les mettent sur une même grille 
 | 3 | `preparer.py`, `preparer_ign.py` | Met tout sur la grille. Les trous du relevé, en Espagne, reçoivent Copernicus tel quel ; un masque le dit. Aucun fondu, aucun décalage. Le relief lointain, à 15 m, est abaissé de la courbure de la Terre (15 m à 15 km) : il est donc listé comme calculé |
 | 4 | `cuire.cpp`, avec `relief.h` et `bruit.h` | Écrit les cartes de l'application : relief recopié sans modification, masques, grain, part de ciel vue |
 | 5 | `prendre_nuage.py`, `foret.py` | Prend les points de végétation du LiDAR HD à la maille de 0,8 m, avec `laspy` ; écrit la forêt en taches, une par point gardé |
-| 6 | `manifeste.py` | Écrit `pack.json` : taille, SHA-256, relevé ou carte tirée d'un relevé, sources |
+| 6 | `eaux.py` | Calcule la chute de paquets d'eau sur le relief mesuré, le long des tracés lus sur une photo libre ; écrit les chutes |
+| 7 | `manifeste.py` | Écrit `pack.json` : taille, SHA-256, relevé ou carte tirée d'un relevé, sources |
 
 `python3 prendre_ign.py essai DOSSIER` contrôle l'assemblage hors ligne.
 

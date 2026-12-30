@@ -11,7 +11,7 @@ internal static class Checks
 {
     public static void Run(Report r)
     {
-        r.Part(2, "hours", () => Hours(r)); r.Part(2, "whole", () => AllOrNothing(r)); r.Part(2, "sky", () => Sky(r)); r.Part(2, "camera", () => Camera(r)); r.Part(2, "seasons", () => Seasons(r)); r.Part(2, "light", () => Light(r));
+        r.Part(2, "hours", () => Hours(r)); r.Part(2, "whole", () => AllOrNothing(r)); r.Part(1, "water", () => Water(r)); r.Part(2, "sky", () => Sky(r)); r.Part(2, "camera", () => Camera(r)); r.Part(2, "seasons", () => Seasons(r)); r.Part(2, "light", () => Light(r));
         var room = Directory.CreateTempSubdirectory("earth-check-"); try { r.Part(1, "pack", () => Packs(r, room)); r.Part(2, "views", () => Views(r, room)); r.Part(3, "png", () => Pictures(r, room)); } finally { room.Delete(true); }
         r.Part(5, "logo-time", () => LogoTime(r));
     }
@@ -110,6 +110,12 @@ internal static class Checks
         try { Directory.CreateSymbolicLink(way, room.FullName); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { foreach (var l in links) r.NotRun($"refused: {l}", "links cannot be made here"); r.NotRun(untouched, "links cannot be made here"); return; }
         r.Refused(() => Pack.Open(Path.Combine(way, "pack"), false, small), links[1]); r.Refused(() => View.CaptureFolder(Path.Combine(way, "shots"), ["a"]), links[2]); r.Refused(() => View.PlainPath(Path.Combine(way, "reserve")), links[3]); r.Say(!Directory.Exists(Path.Combine(room.FullName, "shots")) && !Directory.Exists(Path.Combine(room.FullName, "reserve")), untouched); Directory.Delete(way);
         var moved = At("moved"); File.Move(At("hauteur.r32f"), moved); File.CreateSymbolicLink(At("hauteur.r32f"), moved); r.Refused(() => Open(), links[0]); File.Delete(At("hauteur.r32f")); File.Move(moved, At("hauteur.r32f"));
+    }
+
+    private static void Water(Report r)
+    {
+        System.Numerics.Vector4[] Good() => [new(1, 2, 1, .25f), new(-9, -9, 9, 9), new(7, 1, 3, 1), new(4, 2, 1, .5f), new(0, 0, 50, 1), new(1, 0, 0, 1), new(1, 0, 0, 1), new(0, 0, 50, 0), new(0, 0, 40, 0), new(0, 0, 0, 1)]; bool With(int k, System.Numerics.Vector4 v) { var e = Good(); e[k] = v; return Falls.Sound(e); }
+        r.Say(Falls.Sound(Good()), "a sound list of waterfalls is accepted"); r.Say(!With(2, new(8, 1, 3, 1)) && !With(2, new(7, 9e8f, 9e8f, 1)) && !With(3, new(6, 2, 1, .5f)) && !With(0, new(1e9f, 2, 1, .25f)) && !With(0, new(float.NaN, 2, 1, .25f)) && !With(2, new(7.5f, 1, 3, 1)) && !Falls.Sound(Good().AsSpan(0, 9)) && !Falls.Sound([]), "a waterfall that points outside its list is refused");
     }
 
     private static void Views(Report r, DirectoryInfo room)

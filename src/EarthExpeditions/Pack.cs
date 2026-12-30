@@ -11,7 +11,7 @@ internal sealed class Pack : IDisposable
 {
     public const int Format = 1, ManifestLimit = 64 * 1024; public const long Budget = 1L << 30;
     /// <summary>SHA-256 of the manifest this version was tried with. Another manifest is refused unless the visitor asks for it by --unpinned-pack.</summary>
-    public const string Pinned = "a2184b51f817bf022f9e367aba8d02480904782147a09ffdad3d4616fc6fb5e2";
+    public const string Pinned = "9cb6888848ef1c07876aceb0ed38a5f7011045f8924664b4246ec3e6ed4bdc71";
 
     /// <summary>The one place this version shows, and the frame its numbers are in. Another place, or the same in another frame, would be drawn wrongly.</summary>
     public const string Place = "Cirque de Gavarnie", Frame = "Lambert-93, altitudes NGF-IGN69 en France, EGM2008 hors de France ; centre 452500, 6182500";
@@ -30,7 +30,7 @@ internal sealed class Pack : IDisposable
     ];
 
     /// <summary>Lists whose length the place decides: bytes per item and the most items accepted.</summary>
-    public static readonly (string Name, int Bytes, long Most, string Origin)[] Lists = [("foret.bin", 12, 8_000_000, "derived"), ("foret-carres.bin", 16, 79 * 79, "derived"), ("arbres.f32", 16, 200_000, "derived")];
+    public static readonly (string Name, int Bytes, long Most, string Origin)[] Lists = [("foret.bin", 12, 8_000_000, "derived"), ("foret-carres.bin", 16, 79 * 79, "derived"), ("arbres.f32", 16, 200_000, "derived"), ("eaux.f32", 16, 100_000, "derived")];
 
     private readonly Dictionary<string, Item> items; private readonly Dictionary<string, FileStream> open; public string ManifestSha { get; }
     private Pack(Dictionary<string, Item> items, Dictionary<string, FileStream> open, string sha) { this.items = items; this.open = open; ManifestSha = sha; }
@@ -74,6 +74,7 @@ internal sealed class Pack : IDisposable
         if (name.EndsWith(".r32f", StringComparison.Ordinal)) { foreach (var h in MemoryMarshal.Cast<byte, float>(data)) if (!(h is > -500 and < 9000)) throw new InvalidDataException($"{name}: a height is not a number of metres"); }
         if (name.EndsWith(".f32", StringComparison.Ordinal)) { foreach (var v in MemoryMarshal.Cast<byte, float>(data)) if (!float.IsFinite(v)) throw new InvalidDataException($"{name}: a value is not finite"); }
         if (name == "foret-carres.bin") { var cells = MemoryMarshal.Cast<byte, float>(data); long most = items["foret.bin"].Bytes / 12, at = 0; if (cells.Length != 79 * 79 * 4) throw new InvalidDataException($"{name}: 79 by 79 squares expected"); for (int i = 0; i < cells.Length; i += 4) { if (cells[i] != at || !(cells[i + 1] >= 0) || cells[i + 1] > most || !float.IsFinite(cells[i + 2]) || !float.IsFinite(cells[i + 3])) throw new InvalidDataException($"{name}: a square points outside the forest"); at += (long)cells[i + 1]; } if (at != most) throw new InvalidDataException($"{name}: it does not match the forest"); }
+        if (name == "eaux.f32" && !Falls.Sound(MemoryMarshal.Cast<byte, System.Numerics.Vector4>(data))) throw new InvalidDataException($"{name}: a waterfall points outside the list");
         if (name.EndsWith("16f", StringComparison.Ordinal)) { foreach (var h in MemoryMarshal.Cast<byte, Half>(data)) if (!Half.IsFinite(h)) throw new InvalidDataException($"{name}: a value is not finite"); }
         return data;
     }

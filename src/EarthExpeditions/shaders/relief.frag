@@ -6,6 +6,7 @@
 #include "saison.glsl"
 #include "roche.glsl"
 #include "eboulis.glsl"
+#include "eau.glsl"
 layout(push_constant) uniform Carre { ivec4 c; vec4 d; } P;
 layout(location=0) in vec3 vQ;
 layout(location=0) out vec4 couleur;
@@ -39,6 +40,8 @@ void main()
         a = mix(a, a * grain, 1.0 - ma.r);
         a = mix(a, mix(sapin(0.5), hetreAu(0.5), ma.b / max(foret, 0.01)) * (1.0 + 0.8 * motif(p, 9.0, px, 3)), foret * (1.0 - 0.7 * FORET));
         briqueRoche(p, d, ma.r, large, n, a, vu);
+        vec2 eau = mouille(p, px); a *= mix(1.0, 0.46, eau.x * (1.0 - 0.6 * C.eau.y));
+        float glace = eau.y * smoothstep(0.15, 0.75, C.eau.y); if (glace > 0.0) { a = mix(a, vec3(0.50, 0.62, 0.68) * (1.0 + 0.45 * motif(p * vec3(1.0, 1.0, 0.12), 5.0, px, 5)), glace); n = normalize(mix(n, large + 0.35 * vec3(motif(p * vec3(1.0, 1.0, 0.15), 4.0, px, 3), motif(p.yxz * vec3(1.0, 1.0, 0.15) + 9.0, 4.0, px, 3), 0.0), 0.8 * glace)); }
         a *= 1.0 - 0.45 * mb.g * smoothstep(-0.25, 0.25, motif(p + 11.0, 9.0, px, 5)); // lit du gave : graviers mouillés, le filet d'eau vient avec la brique eau
     }
     vec2 nv = neigeAu(p, vec3(n.xy, min(n.z, pose)), large, tard, px) * NEIGE; nv.x *= 1.0 - 0.75 * foret;

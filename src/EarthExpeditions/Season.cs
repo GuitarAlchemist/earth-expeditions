@@ -21,7 +21,7 @@ internal sealed record Season(float SnowDay, float Leaves, float Autumn, float G
             Flow: Curve(y, (30, 0.12), (100, 0.35), (160, 1), (225, 0.38), (270, 0.25), (310, 0.35)),    // share of the June flood
             Ice: Curve(y, (20, 1), (60, 0.9), (95, 0), (335, 0)),
             Dust: 0,
-            Mist: (float)(0.25 + 0.75 * Math.Exp(-Math.Pow((h - 6.5) / 2.2, 2))) * Curve(y, (15, 0.6), (120, 0.8), (200, 0.35), (290, 1)));
+            Mist: (float)(0.06 + 0.94 * Math.Exp(-Math.Pow((h - 6.8) / 2.4, 2))) * Curve(y, (15, 0.6), (120, 0.8), (200, 0.35), (290, 1)));
     }
 
     public static readonly (string Name, Moment When)[] Ready =
