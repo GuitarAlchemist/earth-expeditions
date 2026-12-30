@@ -103,7 +103,7 @@ try
                 var v = Stand(raw); var clock = Stopwatch.StartNew(); if (lit != (v.When, v.Trouble)) { scene.Set(Lighting.Make(scene.Ground, v.When, v.Trouble, 1)); lit = (v.When, v.Trouble); }
                 bool done = false; for (int k = 0; k < 3 && !done; k++) { Glfw.PollEvents(); done = Draw(v, Path.Combine(capture, v.Nom + ".png"), v.Aide, v.Aide); }
                 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"VIEW {v.Nom}: {(done ? "saved" : "FAILED")} {gpu.Size}; sun {scene.Light.SunHeight:0.0} deg; light {scene.Light.Milliseconds:0} ms; exposure {scene.Exposure:0.0}; {scene.Triangles} triangles, {scene.Spots} spots, {scene.Draws} draws; {clock.ElapsedMilliseconds} ms in all")); if (!done) return 1;
-                shaderFrames.Add(ShaderCaptureReceipt.Record(capture,v,gpu.Size.Width,gpu.Size.Height,scene.Exposure));
+                shaderFrames.Add(ShaderCaptureReceipt.Record(capture,raw,v,gpu.Size.Width,gpu.Size.Height,scene.Exposure));
             }
             var shaderPins=Shaders.LoadedHashes();
             new ShaderCaptureReceipt(2,slang?"slang":"glsl",ShaderCaptureReceipt.HashFile(typeof(Shaders).Assembly.Location),files!.ManifestSha,gpu.AdapterIdentity,

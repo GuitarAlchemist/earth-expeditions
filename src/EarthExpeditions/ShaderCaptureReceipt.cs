@@ -13,13 +13,13 @@ internal sealed record ShaderCaptureReceipt(int Format,string Backend,string Ass
         public static Pose Of(View v)=>new(v.X,v.Y,v.Z,v.Oeil,v.Az,v.El,v.Roulis,v.Fov,v.Trouble,v.Exposition,v.Clarte,v.Temps,v.Essai,v.ErreurPixels,v.Degage,v.TachePixels,v.Briques,v.Mots,v.Aide,v.Lunette,v.When.Utc);
         public string Sha()=>ShaderCaptureReceipt.Sha(JsonSerializer.SerializeToUtf8Bytes(this));
     }
-    public sealed record Frame(string Name,Pose Resolved,string ViewSha,int Width,int Height,string PngSha,float Exposure);
+    public sealed record Frame(string Name,Pose Requested,Pose Resolved,string ViewSha,int Width,int Height,string PngSha,float Exposure);
     public static readonly JsonSerializerOptions Json=new(){WriteIndented=true,AllowDuplicateProperties=false,RespectNullableAnnotations=true,RespectRequiredConstructorParameters=true,UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow};
     public static string Sha(byte[] bytes)=>Convert.ToHexStringLower(SHA256.HashData(bytes));
     public static string HashFile(string path){using var f=File.OpenRead(path);return Convert.ToHexStringLower(SHA256.HashData(f));}
-    public static Frame Record(string dir,View view,int width,int height,float exposure)
+    public static Frame Record(string dir,View requested,View view,int width,int height,float exposure)
     {
-        var pose=Pose.Of(view);return new(view.Nom,pose,pose.Sha(),width,height,HashFile(Path.Combine(dir,view.Nom+".png")),exposure);
+        var pose=Pose.Of(view);return new(view.Nom,Pose.Of(requested),pose,pose.Sha(),width,height,HashFile(Path.Combine(dir,view.Nom+".png")),exposure);
     }
     public void Write(string dir)
     {
@@ -34,7 +34,7 @@ internal sealed record ShaderCaptureReceipt(int Format,string Backend,string Ass
             throw new InvalidDataException("Invalid shader capture receipt");
         static bool Hash(string h)=>h is {Length:64}&&h.All(char.IsAsciiHexDigitLower);
         if(!Hash(r.AssemblySha)||!Hash(r.PackSha)||!Hash(r.MachineSha)||!r.ShaderSha.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(SlangSet.Stages)||r.ShaderSha.Values.Any(h=>!Hash(h)))throw new InvalidDataException("Invalid shader capture provenance");
-        foreach(var f in r.Frames){View.CheckName(f.Name);if(!float.IsFinite(f.Exposure)||!Hash(f.PngSha)||!Hash(f.ViewSha)||f.Width<=0||f.Height<=0||f.Resolved.Utc.Kind!=DateTimeKind.Utc||f.Resolved.Sha()!=f.ViewSha)throw new InvalidDataException("Invalid capture frame");}
+        foreach(var f in r.Frames){View.CheckName(f.Name);if(!float.IsFinite(f.Exposure)||!Hash(f.PngSha)||!Hash(f.ViewSha)||f.Width<=0||f.Height<=0||f.Requested.Utc.Kind!=DateTimeKind.Utc||f.Resolved.Utc.Kind!=DateTimeKind.Utc||f.Resolved.Sha()!=f.ViewSha)throw new InvalidDataException("Invalid capture frame");}
         return r;
     }
 }

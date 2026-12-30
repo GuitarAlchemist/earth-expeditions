@@ -40,6 +40,7 @@ Invoke-Dotnet -Arguments @('run','--project','tools/slang','-c','Release','--','
 Invoke-Dotnet -Arguments @('build','src/EarthExpeditions','-c','Release')
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shader-runtime-check')
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shader-check')
+Invoke-Dotnet -Arguments @('run','--project','tools/qa','-c','Release','--','--shader-pair-self-check')
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shaders','glsl','--shader-module-receipt',(Join-Path $root 'glsl-modules.json'))
 Invoke-Dotnet -Arguments @('run','--project','src/EarthExpeditions','-c','Release','--no-build','--','--shader-module-receipt',(Join-Path $root 'slang-modules.json'))
 $gp=Get-Content -LiteralPath (Join-Path $root 'glsl-modules.json') -Raw | ConvertFrom-Json

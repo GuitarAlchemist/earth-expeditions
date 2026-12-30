@@ -29,9 +29,9 @@ Capture the four named seasons using the same 1400×933 view file, pack, samples
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --shaders slang --pack FOLDER --views SEASONS.json --size 1400 933 --samples 4 --capture SLANG
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --shaders glsl --shader-module-receipt glsl-modules.json
     dotnet run --project src/EarthExpeditions -c Release --no-build -- --shader-module-receipt slang-modules.json
-    dotnet run --project tools/qa -c Release -- --shader-pair --baseline GLSL --images SLANG --glsl-pins glsl-modules.json --slang-pins slang-modules.json --receipt shader-pair.json
+    dotnet run --project tools/qa -c Release -- --shader-pair --place FOLDER --baseline GLSL --images SLANG --glsl-pins glsl-modules.json --slang-pins slang-modules.json --receipt shader-pair.json
 
-The paired comparator admits only matching actual capture provenance, independently loaded and distinct backend module pins, four exact season names and UTC dates, the fixed baseline camera, and matching image hashes against the capture receipts. Existing SSIM and regional colour thresholds are applied; neither a pass nor software rendering proves RTX performance, temporal stability, or physical accuracy. The receipt records Vulkan vendor/device/driver/API and physical device UUID; an unknown UUID cannot pass paired comparison.
+The paired comparator admits only matching actual capture provenance, independently loaded and distinct backend module pins, four exact season names and UTC dates, the full fixed baseline camera/lighting/brick settings, and resolved altitude independently calculated from the verified place pack, and matching image hashes against the capture receipts. Existing SSIM and regional colour thresholds are applied; neither a pass nor software rendering proves RTX performance, temporal stability, or physical accuracy. The receipt records Vulkan vendor/device/driver/API and physical device UUID; an unknown UUID cannot pass paired comparison.
 
 ---
 

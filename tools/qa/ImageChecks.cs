@@ -29,13 +29,16 @@ internal static class ImageChecks
 
     // Independent same-run shader A/B comparator. The older fixed-reference check
     // intentionally stays separate: a fresh Windows GLSL render need not be the old Linux PNG.
-    public static void ShaderPair(Report r,string images,string baseline,string slangPins,string glslPins)
+    public static void ShaderPair(Report r,string images,string baseline,string slangPins,string glslPins,string place)
     {
-        r.Part(3,"shader-pair comparator",()=>Itself(r));
+        r.Part(3,"shader-pair comparator",()=>{Itself(r);PairContractTests(r);});
         r.Part(3,"shader-pair provenance",()=>{
             var a=ShaderCaptureReceipt.Read(baseline);var b=ShaderCaptureReceipt.Read(images);var limits=Baseline.Read();
             void Need(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
-            ValidatePair(a,b,ShaderModuleReceipt.Read(glslPins),ShaderModuleReceipt.Read(slangPins),limits);
+            using var pack=Pack.Open(place,pinned:true);pack.Verify();
+            Need(a.PackSha==pack.ManifestSha&&b.PackSha==pack.ManifestSha,"capture pack differs from independently verified relief");
+            var expectedZ=limits.View.On(new Ground(pack)).Z;
+            ValidatePair(a,b,ShaderModuleReceipt.Read(glslPins),ShaderModuleReceipt.Read(slangPins),limits,expectedZ);
             r.Say(true,"paired actual capture receipts match app/pack/renderer/settings",a.PackSha);
             foreach(var old in a.Frames)
             {
@@ -61,13 +64,14 @@ internal static class ImageChecks
         r.Part(3,"shader-pair limitations",()=>r.NotRun("temporal shimmer, live card performance and physical appearance","four still images do not establish these"));
     }
 
-    private static void ValidatePair(ShaderCaptureReceipt a,ShaderCaptureReceipt b,ShaderModuleReceipt p,ShaderModuleReceipt q,Baseline limits)
+    private static void ValidatePair(ShaderCaptureReceipt a,ShaderCaptureReceipt b,ShaderModuleReceipt p,ShaderModuleReceipt q,Baseline limits,float expectedZ)
     {
         void Need(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
         p.Guard();q.Guard();
         Need(a.Backend=="glsl"&&b.Backend=="slang"&&p.Backend=="glsl"&&q.Backend=="slang","expected GLSL oracle then Slang capture/pins");
         Need(a.AssemblySha==b.AssemblySha&&a.AssemblySha==p.AssemblySha&&b.AssemblySha==q.AssemblySha&&a.PackSha==b.PackSha&&a.Renderer==b.Renderer&&a.MachineSha==b.MachineSha&&a.Samples==b.Samples&&a.French==b.French,"shader pair app, pack, renderer, machine, samples or language differ");
-        Need(a.Renderer.Split(':').Length==5&&!a.Renderer.EndsWith(":unknown",StringComparison.Ordinal),"exact Vulkan adapter identity required");
+        var adapter=a.Renderer.Split(':');
+        Need(adapter.Length==5&&adapter.Take(4).All(x=>x.Length==8&&x.All(char.IsAsciiHexDigitLower))&&adapter[4].Length==32&&adapter[4].All(char.IsAsciiHexDigitLower)&&adapter[4].Any(c=>c!='0'),"exact Vulkan adapter identity required");
         Need(a.ShaderSha.SequenceEqual(p.ShaderSha)&&b.ShaderSha.SequenceEqual(q.ShaderSha)&&!p.ShaderSha.SequenceEqual(q.ShaderSha),"actual backend stage pins differ or identical backend relabelled");
         Need(a.Frames.Length==limits.Seasons.Length&&b.Frames.Length==limits.Seasons.Length&&a.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name))&&b.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name)),"shader pair needs exact four season names");
         foreach(var expected in limits.Seasons)
@@ -75,28 +79,50 @@ internal static class ImageChecks
             var old=a.Frames.Single(v=>v.Name==expected.Name);var now=b.Frames.Single(v=>v.Name==expected.Name);
             var pose=old.Resolved;
             Need(pose.Utc==Moment.Parse(expected.Date).Utc&&now.Resolved.Utc==pose.Utc,"wrong seasonal UTC: "+expected.Name);
-            Need(pose.X==limits.View.X&&pose.Y==limits.View.Y&&pose.Az==limits.View.Az&&pose.El==limits.View.El&&pose.Fov==limits.View.Fov&&pose.Roulis==limits.View.Roulis&&pose.Lunette==limits.View.Lunette,"wrong reference camera: "+expected.Name);
+            var baseline=ShaderCaptureReceipt.Pose.Of(limits.View with{Nom=expected.Name,When=Moment.Parse(expected.Date)});
+            Need(old.Requested.Sha()==baseline.Sha()&&now.Requested.Sha()==baseline.Sha(),"wrong requested baseline camera/lighting/brick settings: "+expected.Name);
+            // The pack and app are identical. The sole lawful View.On change is Z,
+            // resolved from this measured tile; the two captures must agree exactly.
+            Need(float.IsFinite(expectedZ)&&pose.Z==expectedZ&&now.Resolved.Z==expectedZ&&
+                (pose with{Z=old.Requested.Z}).Sha()==old.Requested.Sha()&&
+                (now.Resolved with{Z=now.Requested.Z}).Sha()==now.Requested.Sha(),"resolved camera changed settings: "+expected.Name);
             Need(old.ViewSha==pose.Sha()&&now.ViewSha==now.Resolved.Sha()&&old.ViewSha==now.ViewSha&&old.Width==now.Width&&old.Height==now.Height&&old.Exposure==now.Exposure,"different resolved view or exposure: "+old.Name);
             Need(old.Width==limits.Width&&old.Height==limits.Height,"dimensions must match fixed regional boxes: "+old.Name);
         }
+    }
+    public static int PairSelfCheck()
+    {
+        var r=new Report();r.Part(3,"shader pair contract",()=>PairContractTests(r));foreach(var c in r.All)Console.WriteLine(Report.Line(c));
+        Console.WriteLine($"{r.Counts()}. Synthetic pair inputs only; no graphics card was tested.");
+        return r.Count(Outcome.RED)==0?0:1;
     }
     private static void PairContractTests(Report r)
     {
         var limits=Baseline.Read();var h=new string('a',64);var other=new string('b',64);
         var aPins=new SortedDictionary<string,string>(SlangSet.Stages.ToDictionary(n=>n,n=>h),StringComparer.Ordinal);
         var bPins=new SortedDictionary<string,string>(SlangSet.Stages.ToDictionary(n=>n,n=>other),StringComparer.Ordinal);
-        var frames=limits.Seasons.Select(s=>{var p=ShaderCaptureReceipt.Pose.Of(limits.View with{Nom=s.Name,When=Moment.Parse(s.Date)});return new ShaderCaptureReceipt.Frame(s.Name,p,p.Sha(),limits.Width,limits.Height,h,1);}).ToArray();
+        const float expectedZ=2000;var frames=limits.Seasons.Select(s=>{var p=ShaderCaptureReceipt.Pose.Of(limits.View with{Nom=s.Name,When=Moment.Parse(s.Date)});var actual=p with{Z=expectedZ};return new ShaderCaptureReceipt.Frame(s.Name,p,actual,actual.Sha(),limits.Width,limits.Height,h,1);}).ToArray();
         var a=new ShaderCaptureReceipt(2,"glsl",h,h,"11111111:22222222:33333333:44444444:55555555555555555555555555555555",h,4,true,aPins,frames);
         var b=a with{Backend="slang",ShaderSha=bPins};
         var p=new ShaderModuleReceipt(1,"glsl",h,aPins);var q=new ShaderModuleReceipt(1,"slang",h,bPins);
-        ValidatePair(a,b,p,q,limits);r.Say(true,"paired distinct backend, dates, camera and module pins admitted");
-        r.Refused(()=>ValidatePair(a,b with{ShaderSha=aPins},p,q,limits),"GLSL capture relabelled as Slang");
-        r.Refused(()=>ValidatePair(a,b with{ShaderSha=aPins},p,q with{ShaderSha=aPins},limits),"both pin receipts carry identical backend");
+        ValidatePair(a,b,p,q,limits,expectedZ);r.Say(true,"paired distinct backend, dates, camera and module pins admitted");
+        r.Refused(()=>ValidatePair(a,b with{ShaderSha=aPins},p,q,limits,expectedZ),"GLSL capture relabelled as Slang");
+        r.Refused(()=>ValidatePair(a,b with{ShaderSha=aPins},p,q with{ShaderSha=aPins},limits,expectedZ),"both pin receipts carry identical backend");
         var wrong=frames.ToArray();var f0=wrong[0];var time=f0.Resolved with{Utc=wrong[1].Resolved.Utc};wrong[0]=f0 with{Resolved=time,ViewSha=time.Sha()};
-        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits),"same incorrect date in both captures");
-        wrong=frames.ToArray();var camera=f0.Resolved with{Az=f0.Resolved.Az+1};wrong[0]=f0 with{Resolved=camera,ViewSha=camera.Sha()};
-        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits),"same incorrect regional camera in both captures");
-        r.Refused(()=>ValidatePair(a,b with{Renderer="DiscreteGpu"},p,q,limits),"generic GPU class instead of exact adapter");
+        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits,expectedZ),"same incorrect date in both captures");
+        wrong=frames.ToArray();var camera=f0.Resolved with{Az=f0.Resolved.Az+1};wrong[0]=f0 with{Requested=camera,Resolved=camera,ViewSha=camera.Sha()};
+        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits,expectedZ),"same incorrect regional camera in both captures");
+        foreach(var (bad,name) in new[]{(f0.Requested with{Oeil=300},"eye height"),(f0.Requested with{Z=100},"requested altitude"),(f0.Requested with{Trouble=3},"haze"),(f0.Requested with{Briques=[0]},"brick switch")})
+        {
+            wrong=frames.ToArray();wrong[0]=f0 with{Requested=bad,Resolved=bad,ViewSha=bad.Sha()};
+            r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits,expectedZ),"both captures have wrong baseline "+name);
+        }
+        wrong=frames.ToArray();var raised=f0.Resolved with{Z=300};wrong[0]=f0 with{Resolved=raised,ViewSha=raised.Sha()};
+        r.Refused(()=>ValidatePair(a,b with{Frames=wrong},p,q,limits,expectedZ),"different resolved altitude");
+        r.Refused(()=>ValidatePair(a with{Frames=wrong},b with{Frames=wrong},p,q,limits,expectedZ),"same wrong resolved altitude against verified ground");
+        r.Refused(()=>ValidatePair(a,b with{Renderer="DiscreteGpu"},p,q,limits,expectedZ),"generic GPU class instead of exact adapter");
+        var badIdentity="00000000:00000000:00000000:00000000:00000000000000000000000000000000";
+        r.Refused(()=>ValidatePair(a with{Renderer=badIdentity},b with{Renderer=badIdentity},p,q,limits,expectedZ),"zero Vulkan UUID");
     }
 
     private static void One(Report r, Baseline b, Baseline.Season s, string? images, string? baseline)
