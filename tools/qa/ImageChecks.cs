@@ -27,6 +27,42 @@ internal static class ImageChecks
         r.Part(3, "pictures", () => { r.NotRun("no shimmer and no seam while the eye moves", "it needs pictures that follow each other"); });
     }
 
+    // Independent same-run shader A/B comparator. The older fixed-reference check
+    // intentionally stays separate: a fresh Windows GLSL render need not be the old Linux PNG.
+    public static void ShaderPair(Report r,string images,string baseline)
+    {
+        r.Part(3,"shader-pair comparator",()=>Itself(r));
+        r.Part(3,"shader-pair provenance",()=>{
+            var a=ShaderCaptureReceipt.Read(baseline);var b=ShaderCaptureReceipt.Read(images);var limits=Baseline.Read();
+            void Need(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
+            Need(a.Backend=="glsl"&&b.Backend=="slang","expected GLSL oracle then Slang capture");
+            Need(a.AssemblySha==b.AssemblySha&&a.PackSha==b.PackSha&&a.Renderer==b.Renderer&&a.MachineSha==b.MachineSha&&a.Samples==b.Samples&&a.French==b.French,"shader pair app, pack, renderer, machine, samples or language differ");
+            Need(a.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name))&&b.Frames.Select(f=>f.Name).ToHashSet(StringComparer.Ordinal).SetEquals(limits.Seasons.Select(s=>s.Name)),"shader pair needs exact four season names");
+            r.Say(true,"paired actual capture receipts match app/pack/renderer/settings",a.PackSha);
+            foreach(var old in a.Frames)
+            {
+                var now=b.Frames.Single(v=>v.Name==old.Name);
+                Need(old.ViewSha==now.ViewSha&&old.Width==now.Width&&old.Height==now.Height&&old.Exposure==now.Exposure,"different resolved view or exposure: "+old.Name);
+                Need(old.Width==limits.Width&&old.Height==limits.Height,"dimensions must match fixed regional boxes: "+old.Name);
+                Picture Read(string dir,ShaderCaptureReceipt.Frame f){
+                    var path=Path.Combine(View.PlainPath(dir),f.Name+".png");var info=new FileInfo(path);
+                    Need(info.Exists&&!info.Attributes.HasFlag(FileAttributes.ReparsePoint)&&info.LinkTarget is null,"non-plain capture: "+f.Name);
+                    var pi=Load(path);Need(pi.Sha256==f.PngSha&&pi.Width==f.Width&&pi.Height==f.Height,"capture SHA or extent differs: "+f.Name);return pi;
+                }
+                var glsl=Read(baseline,old);var slang=Read(images,now);var map=Likeness(Luma(glsl),Luma(slang),old.Width,old.Height);
+                float whole=Over(map,old.Width,old.Height,[0,0,old.Width,old.Height]);
+                r.Say(whole>=limits.Chosen.Whole,$"{old.Name}: same whole picture", $"SSIM {whole:0.0000}, equal file {glsl.Sha256==slang.Sha256}");
+                foreach(var (region,box) in limits.Regions)
+                {
+                    float like=Over(map,old.Width,old.Height,box),colour=Gap(Mean(glsl,box),Mean(slang,box));
+                    r.Say(like>=limits.Chosen.Region,$"{old.Name}: {region} likeness",$"SSIM {like:0.0000}");
+                    r.Say(colour<=limits.Chosen.Colour,$"{old.Name}: {region} colour",$"{colour:0.0}/255");
+                }
+            }
+        });
+        r.Part(3,"shader-pair limitations",()=>r.NotRun("temporal shimmer, live card performance and physical appearance","four still images do not establish these"));
+    }
+
     private static void One(Report r, Baseline b, Baseline.Season s, string? images, string? baseline)
     {
         string Colour(string region) => $"{region}: mean colour of the reference"; string Like(string region) => $"{region}: same drawing as the reference"; const string right = "the picture can be compared", own = "the reference is the picture recorded", whole = "whole picture: same drawing as the reference";

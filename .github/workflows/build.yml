@@ -27,5 +27,6 @@ jobs:
         run: ./tools/get-logo.ps1
       - if: runner.os == 'Linux'
         run: ./tools/get-logo.sh
-      - run: dotnet build src/EarthExpeditions -c Release
-      - run: dotnet run --project src/EarthExpeditions -c Release --no-build -- --check
+      - name: Pinned Slang build, exact runtime/ABI checks and clean publish negatives
+        shell: pwsh
+        run: ./tools/slang/ci.ps1

@@ -27,6 +27,7 @@ SDK .NET 11 (`global.json`), un pilote Vulkan 1.3.
 
 ```
 tools/get-logo.sh        # ou tools\get-logo.ps1 sous Windows
+dotnet run --project tools/slang -c Release -- --slangc PATH/slangc --shaders src/EarthExpeditions/shaders
 dotnet build src/EarthExpeditions -c Release
 dotnet run --project src/EarthExpeditions -c Release -- --check     # sans carte graphique ni données
 dotnet run --project src/EarthExpeditions -c Release -- --pack DOSSIER
@@ -67,7 +68,7 @@ Les vues d'un fichier `--views` portent une heure légale française : `2026-07-
 
 **La lunette.** Molette, ou + et -, pour grossir ; bouton droit ou flèches pour viser. Un cran de plus en arrière au grossissement le plus faible, O ou Échap rendent exactement la caméra d'avant. L'azimut, depuis le nord vrai, la hauteur et la distance viennent d'un seul et même rayon : grossir ne les change pas. Quand le rayon ne touche que le ciel, aucune distance n'est donnée. Le grossissement s'arrête quand l'image ne couvre plus que 100 points mesurés de haut ; L passe outre. L'ouest s'écrit O en français et W en anglais ; la touche O reste la même.
 
-[tools/slang](tools/slang/README.md) compile les mêmes shaders écrits en Slang ; `--shaders slang` les prend. Le GLSL reste la référence.
+[tools/slang](tools/slang/README.md) compile les 21 étages effectivement utilisés en Slang avant le lancement. Slang est le choix par défaut ; un jeu absent ou périmé arrête avant Vulkan. `--shaders glsl` reste uniquement l’oracle explicite de développement ; la publication normale contient seulement Slang.
 
 `tools/gavarnie` contient les programmes qui préparent les cartes du lieu.
 

@@ -9,6 +9,6 @@
     <AssemblyName>slang-build</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/EarthExpeditions/SlangSet.cs;../../src/EarthExpeditions/SpirvShape.cs" LinkBase="App" />
+    <Compile Include="../../src/EarthExpeditions/SlangSet.cs;../../src/EarthExpeditions/SpirvShape.cs;../../src/EarthExpeditions/ShaderHostContract.cs" LinkBase="App" />
   </ItemGroup>
 </Project>
