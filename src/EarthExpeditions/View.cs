@@ -6,7 +6,7 @@ namespace EarthExpeditions;
 /// <summary>Where the eye stands, when, and what is switched on. Angles in degrees, azimuth from the grid's north; metres from the centre of the map.</summary>
 internal sealed record View
 {
-    public static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip };
+    public static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, AllowDuplicateProperties = false, ReadCommentHandling = JsonCommentHandling.Skip };
     public string Nom { get; init; } = "vue";
     public float X { get; init; }
     public float Y { get; init; }
@@ -17,7 +17,7 @@ internal sealed record View
     public float Roulis { get; init; }
     public float Fov { get; init; } = 60;
     /// <summary>French legal time, summer time included.</summary>
-    public string Date { init => When = Moment.Parse(value); }
+    public string? Date { init => When = Moment.Parse(value); }
     [System.Text.Json.Serialization.JsonIgnore] public Moment When { get; init; } = Season.Ready[2].When;
     public float Trouble { get; init; } = 1;
     /// <summary>0: chosen from the light. Clarte then moves it, in stops.</summary>
@@ -44,7 +44,7 @@ internal sealed record View
         {
             if (v is null) throw new InvalidDataException($"{path}: an empty view"); CheckName(v.Nom); if (!names.Add(v.Nom)) throw new InvalidDataException($"Two views are named {v.Nom}");
             float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, v.TachePixels, v.Degage, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
-            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Fov is < 1 or > 150 || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 16) throw new InvalidDataException($"{v.Nom}: a value is out of range");
+            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Z is < -500 or > 9000 || v.Oeil is < 0 or > 3000 || MathF.Abs(v.Az) > 720 || MathF.Abs(v.El) > 90 || MathF.Abs(v.Roulis) > 180 || v.Exposition is < 0 or > 10_000 || MathF.Abs(v.Clarte) > 10 || v.Temps is < 0 or > 1e6f || MathF.Abs(v.Essai) > 100 || v.Degage is < 0 or > 200 || v.Briques.Any(b => b is < 0 or > 1) || v.Fov is < 1 or > 150 || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 12) throw new InvalidDataException($"{v.Nom}: a value is out of range");
         }
         return views;
     }
@@ -66,7 +66,7 @@ internal sealed record View
     /// <summary>Makes the capture folder and refuses it if a link stands there or if any picture already does.</summary>
     public static string CaptureFolder(string path, IEnumerable<string> names)
     {
-        var folder = new DirectoryInfo(LocalPath(path)); folder.Create(); if (folder.LinkTarget is not null || (folder.Attributes & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException($"{path} is a link");
+        var folder = new DirectoryInfo(LocalPath(path)); folder.Create(); Pack.PlainPath(folder);
         foreach (var n in names) { CheckName(n); if (Path.Exists(Path.Combine(folder.FullName, n + ".png"))) throw new InvalidDataException($"{n}.png is already in {path}: nothing is overwritten"); } return folder.FullName;
     }
 

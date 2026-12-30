@@ -16,13 +16,17 @@ internal readonly record struct Moment
     public int Offset => Utc >= LastSunday(Utc.Year, 3).AddHours(1) && Utc < LastSunday(Utc.Year, 10).AddHours(1) ? 2 : 1;
     public DateTime Local => DateTime.SpecifyKind(Utc.AddHours(Offset), DateTimeKind.Unspecified);
 
-    public static Moment FromUtc(DateTime utc) => utc.Year is < FirstYear or > LastYear ? throw new InvalidDataException($"The year must lie between {FirstYear} and {LastYear}") : new(utc);
+    /// <summary>The one bound, whatever way the instant was written: its year in French legal time.</summary>
+    private static Moment Within(DateTime utc) { if (utc.Year is >= FirstYear - 1 and <= LastYear + 1 && new Moment(utc) is var m && m.Local.Year is >= FirstYear and <= LastYear) return m; throw new InvalidDataException($"The year must lie between {FirstYear} and {LastYear}, in French legal time"); }
+    public static Moment FromUtc(DateTime utc) => Within(utc);
+    /// <summary>For the live keys: at either end of the years kept, time stops.</summary>
+    public Moment Later(double hours) { try { return AddHours(hours); } catch (InvalidDataException) { return this; } }
     public Moment AddHours(double hours) => FromUtc(Utc.AddHours(hours));
 
     /// <summary>From French legal time. The hour skipped in spring is refused; the hour lived twice in autumn needs its offset, 2 for summer time or 1 for winter time.</summary>
     public static Moment FromLegal(DateTime local, int? offset = null)
     {
-        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified); if (local.Year is < FirstYear or > LastYear) throw new InvalidDataException($"The year must lie between {FirstYear} and {LastYear}");
+        local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified); if (local.Year is < FirstYear or > LastYear) throw new InvalidDataException($"The year must lie between {FirstYear} and {LastYear}, in French legal time");
         var fits = new[] { 2, 1 }.Where(o => new Moment(local.AddHours(-o)).Offset == o).ToArray(); var text = local.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         if (fits.Length == 0) throw new InvalidDataException($"{text} does not exist in France: clocks go from 2:00 to 3:00 that night");
         if (offset is { } o) return fits.Contains(o) ? new(local.AddHours(-o)) : throw new InvalidDataException($"{text} is not at UTC+{o} in France");
@@ -30,8 +34,9 @@ internal readonly record struct Moment
     }
 
     /// <summary>Reads 2026-07-05T13:45, as French legal time, or the same with +02:00, +01:00 or Z.</summary>
-    public static Moment Parse(string text)
+    public static Moment Parse(string? text)
     {
+        if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("A date is empty. Write it as 2026-07-05T13:45");
         var plain = System.Globalization.CultureInfo.InvariantCulture; const System.Globalization.DateTimeStyles none = System.Globalization.DateTimeStyles.None; string[] shapes = ["yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss"];
         if (text.EndsWith('Z') && DateTime.TryParseExact(text[..^1], shapes, plain, none, out var utc)) return FromUtc(utc);
         foreach (var (mark, offset) in new[] { ("+02:00", 2), ("+01:00", 1) }) if (text.EndsWith(mark, StringComparison.Ordinal) && DateTime.TryParseExact(text[..^6], shapes, plain, none, out var at)) return FromLegal(at, offset);

@@ -36,7 +36,7 @@ try
         var work = new AssetPacks.PackReserve(View.LocalPath(reserve), new AssetPacks.PackFolder(View.LocalPath(packed)), 1L << 30, [], packKey ?? throw new InvalidDataException("--packs needs --packs-key")).Make("gavarnie", []);
         Console.WriteLine($"PACKS: {work.FilesWritten} files, {work.BytesWritten / 1048576} MB written, {work.TotalMs:0} ms"); pack = Path.Combine(reserve, "gavarnie");
     }
-    var files = start ? null : Pack.Open(pack, pinned); // checked before any window or memory
+    using var files = start ? null : Pack.Open(pack, pinned); files?.Verify(); // all of it checked before any window or graphics memory
     if (!Glfw.Init()) { Console.Error.WriteLine("No window system"); return 1; }
     try
     {

@@ -26,12 +26,12 @@ internal static class Png
     }
 
     /// <summary>8-bit RGBA only, not interlaced: what the official logo files are. Anything else is refused.</summary>
-    public static (byte[] Rgba, int Width, int Height) Load(string path)
+    public static (byte[] Rgba, int Width, int Height) Load(byte[] file, string path)
     {
-        var file = File.ReadAllBytes(path); int at = 8, width = 0, height = 0; using var packed = new MemoryStream();
+        int at = 8, width = 0, height = 0; using var packed = new MemoryStream();
         while (at < file.Length)
         {
-            int length = BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at)); var type = Encoding.ASCII.GetString(file, at + 4, 4); var data = file.AsSpan(at + 8, length);
+            int length = at + 12 <= file.Length ? BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at)) : -1; if (length < 0 || length > file.Length - at - 12) throw new InvalidDataException($"{path}: cut short"); var type = Encoding.ASCII.GetString(file, at + 4, 4); var data = file.AsSpan(at + 8, length);
             if (type == "IHDR") { width = BinaryPrimitives.ReadInt32BigEndian(data); height = BinaryPrimitives.ReadInt32BigEndian(data[4..]); if (data[8] != 8 || data[9] != 6 || data[12] != 0) throw new InvalidDataException($"{path}: 8-bit RGBA expected"); }
             if (type == "IDAT") packed.Write(data);
             at += 12 + length;

@@ -15,10 +15,11 @@ internal static class Splash
     public const bool MayHide = false;
 #endif
 
-    public static string CheckedLogo(string? folder = null)
+    /// <summary>The bytes that were checked, for the decoder: the file is never opened a second time.</summary>
+    public static byte[] CheckedLogo(string? folder = null)
     {
         var path = Path.Combine(folder ?? Path.Combine(AppContext.BaseDirectory, "branding"), LogoFile); if (!File.Exists(path)) throw new InvalidDataException($"The BRUTAL logo is missing: run tools/get-logo, then build again");
-        if (new FileInfo(path).Length > 1 << 20 || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))) != LogoSha) throw new InvalidDataException("The BRUTAL logo is not the official file"); return path;
+        using var file = File.OpenRead(path); var bytes = file.Length > 1 << 20 ? [] : new byte[file.Length]; file.ReadExactly(bytes); return Convert.ToHexStringLower(SHA256.HashData(bytes)) == LogoSha ? bytes : throw new InvalidDataException("The BRUTAL logo is not the official file");
     }
 
     /// <summary>Counts time only between two frames that were both shown, a tenth of a second at most each: a hidden or stalled window adds nothing.</summary>
