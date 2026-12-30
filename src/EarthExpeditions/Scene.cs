@@ -84,7 +84,7 @@ internal sealed unsafe class Scene : IDisposable
     }
 
     /// <summary>What a camera would choose for this light; at night it stays darker than by day, as the eye expects.</summary>
-    public float Exposure { get { var e = Light.Direct * (MathF.Max(Light.Towards.Z, 0.12f) * (0.12f + 0.88f * MathF.Sqrt(Light.Lit))) + Light.SkyMean * MathF.PI; return 13f * MathF.Pow(0.83f / MathF.Max(Vector3.Dot(e, new(0.2126f, 0.7152f, 0.0722f)), 1e-9f), 0.86f); } }
+    public float Exposure { get { float day = Season.Of(Light.When).SnowDay, snow = Math.Clamp((day - 60) / 40, 0, 1) * (1 - Math.Clamp((day - 170) / 80, 0, 1)); var e = Light.Direct * (MathF.Max(Light.Towards.Z, 0.55f) * (0.12f + 0.88f * MathF.Sqrt(Light.Lit))) + Light.SkyMean * MathF.PI; return (1 - 0.28f * snow * MathF.Min(2 * Light.Lit, 1)) * 12f * MathF.Pow(0.83f / MathF.Max(Vector3.Dot(e, new(0.2126f, 0.7152f, 0.0722f)), 1e-9f), 0.86f); } }
 
     /// <summary>Season, sun and shadows all come from the light in place, never from the hour asked for and still being worked out.</summary>
     public void Draw(CommandBuffer cb, int slot, View v)
@@ -139,7 +139,7 @@ internal sealed unsafe class Scene : IDisposable
 
     public void Develop(CommandBuffer cb, int slot, float fade)
     {
-        var push = stackalloc Vector4[] { new(Light.Moonlit ? 1 : 0, 0.10f, fade, 1.24f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
+        var push = stackalloc Vector4[] { new(Light.Moonlit ? 1 : 0, 0.10f, fade, 1.0f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
     }
 
     public void Dispose()

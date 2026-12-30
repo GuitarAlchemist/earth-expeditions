@@ -85,8 +85,9 @@ internal readonly record struct Moment
 internal sealed class Air(float haze)
 {
     private const float Ground = 6371e3f, Top = 6461e3f; private const int TW = 128, TH = 64, MS = 32; public const int SkyW = 256, SkyH = 192;
-    private static readonly Vector3 Rayleigh = new(5.8e-6f, 13.56e-6f, 33.1e-6f), Ozone = new(0.65e-6f, 1.881e-6f, 0.085e-6f);
-    public readonly float Mie = 3.2e-6f * haze; private readonly Vector3[] through = new Vector3[TW * TH], many = new Vector3[MS * MS]; private bool ready;
+    // what the eye makes of the whole spectrum, in the screen's three colours: three lone wavelengths would give a sky, and a shade, too blue by a fifth
+    private static readonly Vector3 Rayleigh = new(7.13e-6f, 13.8e-6f, 32.9e-6f), Ozone = new(0.65e-6f, 1.881e-6f, 0.085e-6f);
+    public readonly float Mie = 5.0e-6f * haze; private readonly Vector3[] through = new Vector3[TW * TH], many = new Vector3[MS * MS]; private bool ready;
     private static Vector3 Exp(Vector3 v) => new(MathF.Exp(v.X), MathF.Exp(v.Y), MathF.Exp(v.Z));
     private static void Density(float h, out float r, out float m, out float o) { h = MathF.Max(h, 0); r = MathF.Exp(-h / 8000); m = MathF.Exp(-h / 1300); o = MathF.Max(0, 1 - MathF.Abs(h - 25000) / 15000); }
     private Vector3 Loss(float h) { Density(h, out var r, out var m, out var o); return Rayleigh * r + new Vector3(Mie * 1.1f * m) + Ozone * o; }

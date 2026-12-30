@@ -64,12 +64,14 @@ internal sealed class Lighting
         }); return o;
     }
 
-    /// <summary>Light sent back by the lit ground around, every 40 m, spread over about 400 m. It fills the shade of a wall that faces a sunny one.</summary>
+    /// <summary>Light sent back by the lit ground around, every 40 m, spread over 400 m and over the basin. It fills the shade of a wall that faces a sunny one.</summary>
     private static (Half[], int) Rebound(Ground g, Vector3 to, Vector3 direct, Vector3 sky, Half[] shade, int side, int step)
     {
         const int n = 126; var a = new Vector3[n * n];
         Parallel.For(0, n, j => { for (int i = 0; i < n; i++) { Vector3 s = default; for (int k = 0; k < 16; k++) { float x = Math.Clamp(i * 40 - 2500 + (k % 4 - 1.5f) * 10, -2490, 2490), y = Math.Clamp(2500 - j * 40 + (k / 4 - 1.5f) * 10, -2490, 2490); var m = g.Normal(x, y, 3); int u = (int)((x + 2500) / step), v = (int)((2500 - y) / step); bool lit = (float)shade[(v * side + u) * 2] <= 0; s += (lit ? direct * MathF.Max(0, Vector3.Dot(m, to)) : default) + sky * (MathF.PI * 0.6f); } a[j * n + i] = s / 16; } });
-        for (int pass = 0; pass < 2; pass++) { var b = new Vector3[n * n]; const int r = 5; Parallel.For(0, n, j => { for (int i = 0; i < n; i++) { Vector3 s = default; float w = 0; for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { int u = i + x, v = j + y; if (u < 0 || v < 0 || u >= n || v >= n) continue; float q = MathF.Exp(-(x * x + y * y) / 12f); s += a[v * n + u] * q; w += q; } b[j * n + i] = s / w; } }); a = b; }
+        // near ground for a half, the whole basin for the other: across a cirque, a sunny wall lights the shade a kilometre away
+        Vector3[] Spread(Vector3[] from, int passes) { for (int pass = 0; pass < passes; pass++) { var b = new Vector3[n * n]; const int r = 5; var last = from; Parallel.For(0, n, j => { for (int i = 0; i < n; i++) { Vector3 s = default; float w = 0; for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { int u = i + x, v = j + y; if (u < 0 || v < 0 || u >= n || v >= n) continue; float q = MathF.Exp(-(x * x + y * y) / 12f); s += last[v * n + u] * q; w += q; } b[j * n + i] = s / w; } }); from = b; } return from; }
+        var close = Spread(a, 2); var basin = Spread(close, 14); for (int i = 0; i < a.Length; i++) a[i] = (close[i] + basin[i]) / 2;
         return (Pack(a), n);
     }
 }

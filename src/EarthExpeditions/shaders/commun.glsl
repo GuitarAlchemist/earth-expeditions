@@ -46,13 +46,14 @@ bool dedans(vec2 p) { return max(abs(p.x), abs(p.y)) < DEMI - 1.0; }
 vec4 projette(vec3 q) { return vec4(C.droite.w * dot(C.droite.xyz, q), -C.haut.w * dot(C.haut.xyz, q), C.avant.w, dot(C.avant.xyz, q)); }
 float solA(vec2 p) { return dedans(p) ? textureLod(tHauteur, uvPres(p), 0.0).r : textureLod(tLoin, uvLoin(p), 0.0).r; }
 // Part de la lumière directe qui arrive à une hauteur donnée au-dessus du sol. La pénombre s'élargit avec la distance de l'obstacle.
-float jour(vec2 p, float dessus)
+float jourFlou(vec2 p, float dessus, float flou)
 {
     float n = float(textureSize(tOmbre, 0).x), pas = 5000.0 / (n - 1.0);
     vec2 o = dedans(p) ? textureLod(tOmbre, (vec2(p.x + DEMI, DEMI - p.y) / pas + 0.5) / n, 0.0).rg : textureLod(tOmbreLoin, (vec2(p.x + 15000.0, 15000.0 - p.y) / 30.0 + 0.5) / 1001.0, 0.0).rg;
-    float l = max(0.12, o.g * 0.0047 / max(C.lumiere.z, 0.05));
+    float l = max(0.12 + flou, o.g * 0.0047 / max(C.lumiere.z, 0.05));
     return mix(1.0, 1.0 - smoothstep(-l, l, o.r - dessus), OMBRE);
 }
+float jour(vec2 p, float dessus) { return jourFlou(p, dessus, 0.0); }
 vec3 cielVers(vec3 d)
 {
     float el = asin(clamp(d.z, -1.0, 1.0)) / (PI / 2.0), v = el < 0.0 ? -sqrt(-el) : sqrt(el);

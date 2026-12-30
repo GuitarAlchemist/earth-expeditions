@@ -1,5 +1,5 @@
 // Air clair de la Terre : Rayleigh et Mie, marché jusqu'au point, avec l'ombre des montagnes. BRUME ajoute une brume de fond de vallée, supposée.
-const vec3 bR = vec3(5.8e-6, 13.56e-6, 33.1e-6);
+const vec3 bR = vec3(7.13e-6, 13.8e-6, 32.9e-6);   // les mêmes que Sky.cs
 float pR(float c) { return 3.0 / (16.0 * PI) * (1.0 + c * c); }
 float pM(float c) { const float g = 0.78; return 3.0 / (8.0 * PI) * (1.0 - g * g) * (1.0 + c * c) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * c, 1.5)); }
 // Ce que l'air laisse passer (T) et ce qu'il ajoute (S) jusqu'au point q, depuis l'œil. g : décalage des pas, entre 0 et 1.
