@@ -24,7 +24,7 @@ internal static class ImageChecks
     {
         r.Part(3, "comparison", () => Itself(r)); Baseline? b = null; r.Part(3, "baseline", () => { b = Baseline.Read(); r.Say(b.Seasons.Select(s => Moment.Parse(s.Date).Utc).ToHashSet().SetEquals(Season.Ready.Select(s => s.When.Utc)), "the reference pictures are the app's own four seasons, at their hours, by one camera"); }); if (b is null) return;
         foreach (var s in b.Seasons) r.Part(3, s.Name, () => One(r, b, s, images, baseline));
-        r.Part(3, "pictures", () => { r.Hold("waterfall region", "the waterfall is not drawn yet"); r.NotRun("no shimmer and no seam while the eye moves", "it needs pictures that follow each other"); });
+        r.Part(3, "pictures", () => { r.NotRun("no shimmer and no seam while the eye moves", "it needs pictures that follow each other"); });
     }
 
     private static void One(Report r, Baseline b, Baseline.Season s, string? images, string? baseline)

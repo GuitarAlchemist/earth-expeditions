@@ -1,7 +1,7 @@
 {
-  "made": "79ce734",
+  "made": "b9e5811",
   "renderer": "software (Mesa lavapipe), 4 samples per pixel: no graphics card",
-  "packManifestSha256": "9ea21d42bb1a68cdf8fbb914116c4780f634cdc1a8ca071de6b83088acb1307e",
+  "packManifestSha256": "9cb6888848ef1c07876aceb0ed38a5f7011045f8924664b4246ec3e6ed4bdc71",
   "view": { "nom": "saisons", "x": -281, "y": 1824, "az": 160, "el": 6, "fov": 62 },
   "width": 1400,
   "height": 933,
@@ -11,16 +11,157 @@
     "snow": [560, 215, 900, 320],
     "vegetation": [935, 395, 1265, 505],
     "sky": [420, 10, 1000, 140],
-    "meadow": [100, 850, 1300, 930]
+    "meadow": [100, 850, 1300, 930],
+    "waterfall": [515, 385, 565, 580]
   },
   "seasons": [
-    { "name": "ete", "date": "2026-07-05T13:45", "sha256": "3586ea360ec6811e7d060b29e0454f9f9769b0f648e290ac55cce2bcea5f96e9",
-      "colours": { "cliffs": [69.3, 79.3, 101.7], "snow": [117.5, 132.1, 157.4], "vegetation": [51.9, 62.6, 49.9], "sky": [97.2, 154.9, 207], "meadow": [97.3, 112.9, 48.5] } },
-    { "name": "automne", "date": "2026-10-18T16:45", "sha256": "b22398cfcecc7ccea0abec61bd9390dd53d09e68fefec9241cf59e1be73e608c",
-      "colours": { "cliffs": [34.5, 56.3, 95.4], "snow": [84, 117.1, 157.4], "vegetation": [10.2, 20.1, 35], "sky": [159.2, 204.9, 232.8], "meadow": [166.2, 145.7, 91.9] } },
-    { "name": "hiver", "date": "2026-01-28T09:45", "sha256": "38306abaced6afef19997ac6479401e668fd2950263a9844cdb52724f20e2040",
-      "colours": { "cliffs": [72, 100.8, 134.6], "snow": [137.2, 158.3, 182], "vegetation": [77.8, 100, 120.7], "sky": [221.7, 236.8, 245.5], "meadow": [161.7, 198.4, 223.1] } },
-    { "name": "printemps", "date": "2026-05-12T07:00", "sha256": "b779da236a05960fea33a6b8362a4de87e3996da7b389a52660a5fd4ca494d83",
-      "colours": { "cliffs": [80.4, 99.6, 126.1], "snow": [151.5, 165.1, 181.5], "vegetation": [26.8, 34.1, 38.1], "sky": [221.1, 233.4, 242.4], "meadow": [24, 34, 23.3] } }
-  ]
+  {
+    "name": "ete",
+    "date": "2026-07-05T13:45",
+    "sha256": "77de8bbeb5b90a5545ce6691f08853fc8ea099582b7fa844b8073cd83996c175",
+    "colours": {
+      "cliffs": [
+        70.6,
+        80.6,
+        103
+      ],
+      "snow": [
+        117.4,
+        132.1,
+        157.4
+      ],
+      "vegetation": [
+        51.8,
+        62.4,
+        49.8
+      ],
+      "sky": [
+        97.2,
+        154.9,
+        207
+      ],
+      "meadow": [
+        97.3,
+        112.8,
+        48.4
+      ],
+      "waterfall": [
+        56.6,
+        69.4,
+        97.6
+      ]
+    }
+  },
+  {
+    "name": "automne",
+    "date": "2026-10-18T16:45",
+    "sha256": "febaf86f4bf559af19d9be6c6d56c27944a4088e39f1bdcfb59e92d083cbe22d",
+    "colours": {
+      "cliffs": [
+        34.4,
+        56.4,
+        95.6
+      ],
+      "snow": [
+        83.6,
+        116.8,
+        157.2
+      ],
+      "vegetation": [
+        9.4,
+        19.2,
+        34
+      ],
+      "sky": [
+        159.2,
+        204.9,
+        232.8
+      ],
+      "meadow": [
+        166.1,
+        145.5,
+        91.7
+      ],
+      "waterfall": [
+        26.7,
+        50.2,
+        92.2
+      ]
+    }
+  },
+  {
+    "name": "hiver",
+    "date": "2026-01-28T09:45",
+    "sha256": "a4d98560f619565de1e401279731e69b7d65249fd1683f99f0eb98962e1200ed",
+    "colours": {
+      "cliffs": [
+        73,
+        102.3,
+        136
+      ],
+      "snow": [
+        137.2,
+        158.2,
+        182
+      ],
+      "vegetation": [
+        77.8,
+        100,
+        120.6
+      ],
+      "sky": [
+        221.7,
+        236.8,
+        245.5
+      ],
+      "meadow": [
+        161.7,
+        198.4,
+        223.1
+      ],
+      "waterfall": [
+        66.7,
+        97.9,
+        133.7
+      ]
+    }
+  },
+  {
+    "name": "printemps",
+    "date": "2026-05-12T07:00",
+    "sha256": "e52a6679ec2dbf1e35a08deb2cac76ea9a20cd50d18e1f7cd10f3fc4c54b588b",
+    "colours": {
+      "cliffs": [
+        81.8,
+        101.1,
+        127.4
+      ],
+      "snow": [
+        151.5,
+        165.1,
+        181.6
+      ],
+      "vegetation": [
+        26.9,
+        34.1,
+        38.1
+      ],
+      "sky": [
+        221.1,
+        233.4,
+        242.4
+      ],
+      "meadow": [
+        24,
+        34.1,
+        23.3
+      ],
+      "waterfall": [
+        76,
+        96.1,
+        124
+      ]
+    }
+  }
+]
 }

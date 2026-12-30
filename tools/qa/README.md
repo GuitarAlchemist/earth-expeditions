@@ -27,7 +27,7 @@ Sortie 0 s'il n'y a aucun RED, 1 s'il y en a, 2 si la demande est mal faite ou l
 |---|---|---|
 | 1 | Provenance : liste, SHA-256, repère, masque IGN et Copernicus, couture, trous, sommets, fausse végétation | Entière avec `--place` |
 | 2 | Visite : caméra, champ, vues, dates, heure légale, saisons, lumière, refus | Entière avec `--place` |
-| 3 | Images : quatre saisons contre leur référence, par SSIM sur la clarté et par teinte moyenne, en tout et par région | Avec `--images` ; cascade en HOLD, scintillement NOT_RUN |
+| 3 | Images : quatre saisons contre leur référence, par SSIM sur la clarté et par teinte moyenne, en tout et par région | Avec `--images`, cascade comprise ; scintillement NOT_RUN |
 | 4 | Temps, mémoire et carte graphique | Toujours NOT_RUN : ce banc ne voit aucune carte, et un rendu logiciel n'en est pas une |
 | 5 | Installation propre | Ce que les sources disent : licences, crédits, aucun type réseau nommé dans le code ni lié à la compilation. L'installation elle-même est NOT_RUN |
 
