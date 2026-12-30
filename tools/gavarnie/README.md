@@ -11,6 +11,7 @@ Ces programmes prennent les données ouvertes, les mettent sur une même grille 
 | 5 | `prendre_nuage.py`, `foret.py` | Prend les points de végétation du LiDAR HD à la maille de 0,8 m, avec `laspy` ; écrit la forêt en taches, une par point gardé |
 | 6 | `eaux.py` | Calcule la chute de paquets d'eau sur le relief mesuré, le long des tracés lus sur une photo libre ; écrit les chutes |
 | 7 | `manifeste.py` | Écrit `pack.json` : taille, SHA-256, relevé ou carte tirée d'un relevé, sources |
+| 8 | `depart.py` | Fait le lieu de départ à partir du lieu entier : même relief, sans le grain de la photo, un point de feuillage sur quatre au-delà de 900 m de Bellevue |
 
 `python3 prendre_ign.py essai DOSSIER` contrôle l'assemblage hors ligne.
 

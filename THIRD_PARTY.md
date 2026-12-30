@@ -23,13 +23,17 @@ Notices of the native parts, copied from the packages: [LICENSES/BRUTAL](LICENSE
 
 `src/EarthExpeditions/AssetPacks` and `tools/asset-packs` come unchanged from planetary-expeditions, by the same author. They use the Zstandard of .NET 11, no package.
 
+## Shader compiler for the Slang set
+
+`tools/slang` runs `slangc` from [Slang](https://github.com/shader-slang/slang) (Apache-2.0 with LLVM exception), which whoever builds brings along. No part of Slang is in this repository or loaded by the app; the SPIR-V it writes comes from this repository's own shaders.
+
 ## Letters
 
 `src/EarthExpeditions/ui/letters.png` is drawn from DejaVu Sans ([licence](LICENSES/DejaVu.txt)) by `tools/letters.py`. No font file is included.
 
 ## Bright stars
 
-`src/EarthExpeditions/shaders/etoiles.glsl` holds the place, brightness and colour class of 108 stars, written by `tools/gavarnie/etoiles.py` from [PyEphem](https://github.com/brandon-rhodes/pyephem) 4.2.1 (MIT, copyright Elwood Downey and Brandon Rhodes, [licence](LICENSES/PyEphem-MIT.txt)), which takes them from the Hipparcos catalogue (ESA, 1997). The program does not use PyEphem itself. Fainter stars and the Milky Way are drawn, not surveyed.
+`src/EarthExpeditions/shaders/etoiles.glsl`, and its twin `slang/etoiles.slang`, hold the place, brightness and colour class of 108 stars, written by `tools/gavarnie/etoiles.py` from [PyEphem](https://github.com/brandon-rhodes/pyephem) 4.2.1 (MIT, copyright Elwood Downey and Brandon Rhodes, [licence](LICENSES/PyEphem-MIT.txt)), which takes them from the Hipparcos catalogue (ESA, 1997). The program does not use PyEphem itself. Fainter stars and the Milky Way are drawn, not surveyed.
 
 ## Place data, not in this repository
 
