@@ -39,7 +39,7 @@ void main()
         float pre = smoothstep(0.2, 0.65, vert); a = mix(a, herbeAu(vert, p, px) * mix(0.55, 0.85, smoothstep(20.0, 160.0, d) + 1.0 - HERBE), pre); n = normalize(mix(n, large + vec3(0.22 * motif(p + 5.0, 0.6, px, 4), 0.22 * motif(p.yxz + 5.0, 0.6, px, 4), 0.0), 0.6 * pre)); vu *= 1.0 - 0.25 * pre; a = mix(a, vec3(0.055, 0.050, 0.028), mb.a * 0.6);
         a = mix(a, a * grain, 1.0 - ma.r);
         // sous les arbres : de loin la couleur des houppiers, de près une litière de feuilles et d'aiguilles
-        a = mix(a, mix(mix(vec3(0.085, 0.062, 0.040), vec3(0.120, 0.082, 0.048), ma.b / max(foret, 0.01)), mix(sapin(0.5), hetreAu(0.5), ma.b / max(foret, 0.01)), smoothstep(60.0, 260.0, d)) * (1.0 + 0.8 * motif(p, d < 90.0 ? 0.9 : 9.0, px, 3)), foret * (1.0 - 0.6 * FORET));
+        a = mix(a, mix(mix(vec3(0.085, 0.062, 0.040), vec3(0.120, 0.082, 0.048), ma.b / max(foret, 0.01)), mix(sapin(0.5), hetreAu(0.5), ma.b / max(foret, 0.01)), smoothstep(260.0, 700.0, d)) * (1.0 + 0.8 * motif(p, d < 90.0 ? 0.9 : 9.0, px, 3)), foret * (1.0 - 0.6 * FORET));
         briqueRoche(p, d, ma.r, large, n, a, vu);
         vec2 eau = mouille(p, px); a *= mix(1.0, 0.46, eau.x * (1.0 - 0.6 * C.eau.y));
         float glace = eau.y * smoothstep(0.15, 0.75, C.eau.y); if (glace > 0.0) { a = mix(a, vec3(0.50, 0.62, 0.68) * (1.0 + 0.45 * motif(p * vec3(1.0, 1.0, 0.12), 5.0, px, 5)), glace); n = normalize(mix(n, large + 0.35 * vec3(motif(p * vec3(1.0, 1.0, 0.15), 4.0, px, 3), motif(p.yxz * vec3(1.0, 1.0, 0.15) + 9.0, 4.0, px, 3), 0.0), 0.8 * glace)); }

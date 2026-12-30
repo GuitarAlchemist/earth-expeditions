@@ -12,7 +12,7 @@ internal sealed unsafe class Scene : IDisposable
     private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = 76, Packets = 15600, Spray = 700, Leaves = 26, Sprays = 7; private const float LeafReach = 70, LimbReach = 90, SprayReach = 240;
     private readonly Gpu gpu; public readonly Ground Ground; private readonly (int X, int Y, float Low, float High, float[] Error)[] patches; private readonly List<Texture> still = []; private Texture[] moving = [];
     private readonly VkSampler clamp, turn, screen; private readonly DescriptorSetLayoutEx setLayout, lightLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames], lights = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] uniform = new GpuBuffer[Gpu.Frames];
-    private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop, spots, crowns, grass, water, leaves, limbs; private readonly int treeCount; private readonly GpuBuffer forest, trees, falls; private readonly int[] packets; private readonly (int First, int Count, float Low, float High)[] squares; private bool built; private readonly Held held = new();
+    private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop, spots, crowns, grass, water, leaves, limbs, stones; private readonly int treeCount; private readonly GpuBuffer forest, trees, falls; private readonly int[] packets; private readonly (int First, int Count, float Low, float High)[] squares; private bool built; private readonly Held held = new();
     public Lighting Light { get; private set; } = null!; public int Triangles, Draws, Spots; public long MapBytes => still.Concat(moving).Sum(t => t.Bytes);
 
     /// <summary>Whole or not at all: what was made before a failure is given back.</summary>
@@ -45,10 +45,10 @@ internal sealed unsafe class Scene : IDisposable
     public void Reload()
     {
         // the old pipelines stay until every new one is there: a shader with a mistake changes nothing
-        var made = Whole.AllOrNone<VkPipeline>([() => gpu.MakePipeline("relief.vert", "relief.frag", layout), () => gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false), () => gpu.MakePipeline("tache.vert", "tache.frag", layout), () => gpu.MakePipeline("arbre.vert", "arbre.frag", layout), () => gpu.MakePipeline("herbe.vert", "herbe.frag", layout), () => gpu.MakePipeline("eau.vert", "eau.frag", layout, blend: true, write: false), () => gpu.MakePipeline("feuille.vert", "feuille.frag", layout), () => gpu.MakePipeline("branche.vert", "herbe.frag", layout), () => gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true)], p => gpu.Device.DestroyPipeline(p, null));
-        gpu.Device.WaitIdle(); DropPipelines(); (ground, sky, spots, crowns, grass, water, leaves, limbs, develop, built) = (made[0], made[1], made[2], made[3], made[4], made[5], made[6], made[7], made[8], true);
+        var made = Whole.AllOrNone<VkPipeline>([() => gpu.MakePipeline("relief.vert", "relief.frag", layout), () => gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false), () => gpu.MakePipeline("tache.vert", "tache.frag", layout), () => gpu.MakePipeline("arbre.vert", "arbre.frag", layout), () => gpu.MakePipeline("herbe.vert", "herbe.frag", layout), () => gpu.MakePipeline("eau.vert", "eau.frag", layout, blend: true, write: false), () => gpu.MakePipeline("feuille.vert", "feuille.frag", layout), () => gpu.MakePipeline("pierre.vert", "pierre.frag", layout), () => gpu.MakePipeline("branche.vert", "herbe.frag", layout), () => gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true)], p => gpu.Device.DestroyPipeline(p, null));
+        gpu.Device.WaitIdle(); DropPipelines(); (ground, sky, spots, crowns, grass, water, leaves, stones, limbs, develop, built) = (made[0], made[1], made[2], made[3], made[4], made[5], made[6], made[7], made[8], made[9], true);
     }
-    private void DropPipelines() { if (!built) return; built = false; foreach (var p in new[] { ground, sky, develop, spots, crowns, grass, water, leaves, limbs }) gpu.Device.DestroyPipeline(p, null); }
+    private void DropPipelines() { if (!built) return; built = false; foreach (var p in new[] { ground, sky, develop, spots, crowns, grass, water, leaves, limbs, stones }) gpu.Device.DestroyPipeline(p, null); }
 
     /// <summary>Puts a new light in place, whole or not at all: if one map cannot be made, the old light stays and nothing leaks.</summary>
     public void Set(Lighting light)
@@ -108,10 +108,12 @@ internal sealed unsafe class Scene : IDisposable
         {
             var c = new Vector3(x * 15 - 14250 - v.Eye.X, 14250 - y * 15 - v.Eye.Y, 0); bool hidden = Vector3.Dot(c, ahead) < -2400; foreach (var p in planes[..2]) if (Vector3.Dot(c, p) < -2400) hidden = true; if (!hidden) Square(x, y, 1, 100, 60, true);
         }
+        void Ring(float gap, float from, float to, int vertices) { int n = (int)(2 * to / gap) + 2; push[0] = n; ((float*)push)[4] = gap; ((float*)push)[5] = from; ((float*)push)[6] = to; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(n * n * vertices, 1, 0, 0); Triangles += n * n * vertices / 3; Draws++; }
+        if (B(2) > 0) { cb.BindPipeline(VkPipelineBindPoint.Graphics, stones); Ring(0.11f, 0, 5, 60); Ring(0.20f, 0, 9, 60); Ring(0.55f, 0, 26, 60); Ring(1.7f, 0, 85, 60); }
         if (B(6) > 0)
         {
             cb.BindPipeline(VkPipelineBindPoint.Graphics, grass);
-            foreach (var (gap, from, to) in new[] { (0.075f, 0f, 7f), (0.17f, 7f, 24f), (0.42f, 24f, 75f), (1.1f, 75f, 230f) }) { int n = (int)(2 * to / gap) + 2; push[0] = n; ((float*)push)[4] = gap; ((float*)push)[5] = from; ((float*)push)[6] = to; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(n * n * 15, 1, 0, 0); Triangles += n * n * 5; Draws++; }
+            foreach (var (gap, from, to) in new[] { (0.075f, 0f, 7f), (0.17f, 7f, 24f), (0.42f, 24f, 75f), (1.1f, 75f, 230f) }) Ring(gap, from, to, 15);
         }
         if (B(4) > 0 && B(5) <= 0.5f) { cb.BindPipeline(VkPipelineBindPoint.Graphics, crowns); push[0] = 12; push[1] = 9; ((float*)push)[5] = v.Degage; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(12 * 9 * 6, treeCount, 0, 0); Triangles += 12 * 9 * 2 * treeCount; Draws++; }
         Spots = 0; if (B(4) > 0 && B(5) > 0.5f)

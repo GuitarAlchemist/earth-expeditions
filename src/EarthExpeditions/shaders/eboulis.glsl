@@ -1,4 +1,4 @@
-// BRIQUE earth-scree@1 : éboulis calcaire. Mesuré : la pente et la place du sol nu. Inventé : chaque pierre.
+// BRIQUE earth-scree@2 : éboulis calcaire. Près de l'œil, pierre.vert pose de vraies pierres ; ici, leur dessin au loin et le gravier entre elles. Mesuré : la pente et la place du sol nu. Inventé : chaque pierre.
 // Pierres en cellules, à quatre tailles ; celles plus fines que le pixel ne laissent que leur teinte moyenne.
 vec4 pierres(vec2 p, float e, int g, out float ton)   // normale xy, creux, bord
 {
@@ -17,9 +17,10 @@ void briqueEboulis(vec3 p, float d, float part, inout vec3 n, inout vec3 a, inou
     const float E[4] = float[4](2.6, 0.85, 0.28, 0.09); float pente = 1.0 - n.z, grossier = smoothstep(-0.3, 0.4, motif(p + 17.0, 70.0, px, 3)), ton = 0.0, creux = 0.0; vec2 m = vec2(0.0);
     for (int i = 0; i < 4; i++)
     {
-        float vu = 1.0 - smoothstep(0.22, 0.6, px / E[i]), w = i == 0 ? 0.55 * grossier : i == 1 ? mix(0.45, 1.0, grossier) : 0.8; creux += (1.0 - vu) * w * 0.22; if (vu <= 0.0) continue;
+        float vu = (1.0 - smoothstep(0.22, 0.6, px / E[i])) * smoothstep(9.0 * E[i] + 3.0, 26.0 * E[i] + 12.0, d), w = i == 0 ? 0.55 * grossier : i == 1 ? mix(0.45, 1.0, grossier) : 0.8; creux += (1.0 - vu) * w * 0.22; if (vu <= 0.0) continue;
         float t; vec4 q = pierres(p.xy + 0.3 * E[i] * vec2(bruit(p / E[i] * 0.7), bruit(p.yxz / E[i] * 0.7)), E[i], i * 13 + 1, t); m += q.xy * w * vu * 0.55; ton += (t - 0.5) * w * vu * 0.55; creux += q.z * w * vu * 0.5;
     }
+    float pres = 1.0 - smoothstep(10.0, 45.0, d); if (pres > 0.0) { m += pres * 0.9 * vec2(motif(p + 7.0, 0.07, px, 4), motif(p.yxz + 9.0, 0.07, px, 4)); ton += pres * (0.95 * motif(p + 13.0, 0.05, px, 3) + 0.20 * motif(p + 19.0, 0.9, px, 4)); }
     // couloirs plus clairs, dans le sens de la pente
     vec2 bas = n.xy / max(length(n.xy), 0.05), trav = vec2(-bas.y, bas.x); float coul = motif(vec3(dot(p.xy, trav), dot(p.xy, bas) * 0.09, 3.0), 26.0, px, 4) * smoothstep(0.06, 0.2, pente);
     float brun = smoothstep(2030.0, 2180.0, p.z) * (1.0 - smoothstep(2450.0, 2620.0, p.z));   // orthophoto IGN : éboulis plus bruns à cette hauteur
