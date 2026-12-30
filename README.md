@@ -77,3 +77,5 @@ Les vues d'un fichier `--views` portent une heure légale française : `2026-07-
 Relief, photo aérienne et occupation du sol : IGN, Licence Ouverte 2.0. Relief hors de France : Copernicus DEM. Moteur : BRUTAL, copyright (c) 2024 Ahwoo Limited. Le détail est dans [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Aucune licence n'est encore choisie pour le code propre à ce dépôt : tous droits réservés jusqu'à ce choix, on peut le lire, pas le réutiliser. Les parties reprises gardent la leur.
+
+[Guide d'amélioration Planetary → Earth](docs/PLANETARY-EARTH-TRANSFER.md) : transfert progressif du terrain, du télescope, des briques, de Slang et d'un futur SDK.

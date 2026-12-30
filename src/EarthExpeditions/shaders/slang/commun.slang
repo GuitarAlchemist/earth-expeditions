@@ -1,5 +1,6 @@
 // Une scène terrestre. x est, y nord, z altitude, en mètres, depuis le centre de l'emprise.
 // Même contrat que commun.glsl : mêmes numéros, mêmes tailles. Les briques se lisent par leur nom : C.roche, C.ombre...
+import meteo;
 struct Cadre
 {
     float4 droite, haut, avant;     // xyz : axes de l'œil ; w : échelles de projection x, y, plan proche
@@ -24,6 +25,7 @@ struct Cadre
     property float brume { get { return brique[2].y; } }
     property float voute { get { return brique[2].z; } }
     property float accord { get { return brique[2].w; } }
+    property float dynamique { get { return brique[3].x; } }
 };
 [[vk::binding(0, 0)]] ConstantBuffer<Cadre> C;
 [[vk::binding(1, 0)]] Sampler2D tHauteur;    // relief IGN à 1 m, jamais modifié
@@ -49,12 +51,21 @@ bool dedans(float2 p) { return max(abs(p.x), abs(p.y)) < DEMI - 1.0; }
 float4 projette(float3 q) { return float4(C.droite.w * dot(C.droite.xyz, q), -C.haut.w * dot(C.haut.xyz, q), C.avant.w, dot(C.avant.xyz, q)); }
 float solA(float2 p) { return dedans(p) ? tHauteur.SampleLevel(uvPres(p), 0.0).r : tLoin.SampleLevel(uvLoin(p), 0.0).r; }
 // Part de la lumière directe qui arrive à une hauteur donnée au-dessus du sol. La pénombre s'élargit avec la distance de l'obstacle.
-float jourFlou(float2 p, float dessus, float flou)
+float jourRelief(float2 p, float dessus, float flou)
 {
     float n = largeur(tOmbre), pas = 5000.0 / (n - 1.0);
     float2 o = dedans(p) ? tOmbre.SampleLevel((float2(p.x + DEMI, DEMI - p.y) / pas + 0.5) / n, 0.0).rg : tOmbreLoin.SampleLevel((float2(p.x + 15000.0, 15000.0 - p.y) / 30.0 + 0.5) / 1001.0, 0.0).rg;
     float l = max(0.12 + flou, o.g * 0.0047 / max(C.lumiere.z, 0.05));
-    return lerp(1.0, 1.0 - smoothstep(-l, l, o.r - dessus), C.ombre);
+    float shadow = lerp(1.0, 1.0 - smoothstep(-l, l, o.r - dessus), C.ombre);
+    return shadow;
+}
+float jourFlou(float2 p, float dessus, float flou)
+{
+    float shadow = jourRelief(p, dessus, flou);
+    // Same cloud field as the sky. No change to the terrain or existing shadow maps.
+    if (C.dynamique > 0.0 && C.soleil.w > 0.0)
+        shadow *= lerp(1.0, nuageOmbre(p, solA(p) + dessus, C.soleil.xyz, C.taille.z), C.dynamique);
+    return shadow;
 }
 float jour(float2 p, float dessus) { return jourFlou(p, dessus, 0.0); }
 float3 cielVers(float3 d)

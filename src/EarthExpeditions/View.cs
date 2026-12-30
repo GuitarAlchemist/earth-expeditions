@@ -30,8 +30,28 @@ internal sealed record View
     public float Degage { get; init; } = 3;
     /// <summary>Smallest useful width of a forest spot, in pixels.</summary>
     public float TachePixels { get; init; } = 1.0f;
-    /// <summary>A share from 0 to 1 per brick; missing ones are on.</summary>
+    /// <summary>A share from 0 to 1 per brick; the thirteenth weather brick defaults off, older bricks default on.</summary>
     public float[] Briques { get; init; } = [];
+    // Weather is the thirteenth brick, unlike older bricks absent means OFF.
+    public float Brick(int i) => i < Briques.Length ? Briques[i] : i == 12 ? 0 : 1;
+    public View WithWeather() => this with { Briques = [.. Enumerable.Range(0,12).Select(Brick), 1f] };
+    public View ToggleBricks(ref float[]? weatherBricks)
+    {
+        if (weatherBricks is not null)
+        {
+            var saved = weatherBricks; weatherBricks = null;
+            return this with { Briques = saved };
+        }
+        if (Brick(12) > 0)
+        {
+            weatherBricks = [.. Briques]; return this with { Briques = new float[13] };
+        }
+        return this with { Briques = Briques.Length == 0 ? new float[16] : [] };
+    }
+    public void GuardWeatherBackend(bool slang)
+    {
+        if (!slang && Brick(12) > 0) throw new InvalidDataException("Experimental weather requires the Slang backend");
+    }
     public bool Mots { get; init; }
     /// <summary>In a capture: shows the keys too, as a live visit does.</summary>
     public bool Aide { get; init; }
@@ -48,7 +68,7 @@ internal sealed record View
         {
             if (v is null) throw new InvalidDataException($"{path}: an empty view"); CheckName(v.Nom); if (!names.Add(v.Nom)) throw new InvalidDataException($"Two views are named {v.Nom}");
             float[] all = [v.X, v.Y, v.Z, v.Oeil, v.Az, v.El, v.Roulis, v.Fov, v.Trouble, v.Exposition, v.Clarte, v.Temps, v.Essai, v.ErreurPixels, v.TachePixels, v.Degage, v.Lunette, .. v.Briques ?? throw new InvalidDataException($"{v.Nom}: briques")];
-            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Z is < -500 or > 9000 || v.Oeil is < 0 or > 3000 || MathF.Abs(v.Az) > 720 || MathF.Abs(v.El) > 90 || MathF.Abs(v.Roulis) > 180 || v.Exposition is < 0 or > 10_000 || MathF.Abs(v.Clarte) > 10 || v.Temps is < 0 or > 1e6f || MathF.Abs(v.Essai) > 100 || v.Degage is < 0 or > 200 || v.Briques.Any(b => b is < 0 or > 1) || v.Fov is < 1 or > 150 || v.Lunette is not (0 or (>= 1 and <= Scope.Most)) || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 12) throw new InvalidDataException($"{v.Nom}: a value is out of range");
+            if (!all.All(float.IsFinite) || MathF.Abs(v.X) > 2490 || MathF.Abs(v.Y) > 2490 || v.Z is < -500 or > 9000 || v.Oeil is < 0 or > 3000 || MathF.Abs(v.Az) > 720 || MathF.Abs(v.El) > 90 || MathF.Abs(v.Roulis) > 180 || v.Exposition is < 0 or > 10_000 || MathF.Abs(v.Clarte) > 10 || v.Temps is < 0 or > 1e6f || MathF.Abs(v.Essai) > 100 || v.Degage is < 0 or > 200 || v.Briques.Any(b => b is < 0 or > 1) || v.Fov is < 1 or > 150 || v.Lunette is not (0 or (>= 1 and <= Scope.Most)) || v.Trouble is < 0.1f or > 20 || v.ErreurPixels is < 0.05f or > 50 || v.TachePixels is < 0.05f or > 50 || v.Briques.Length > 13) throw new InvalidDataException($"{v.Nom}: a value is out of range");
         }
         return views;
     }

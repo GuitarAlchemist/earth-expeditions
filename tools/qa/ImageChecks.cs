@@ -15,7 +15,7 @@ internal sealed record Baseline(string Made, string Renderer, string PackManifes
 
 /// <summary>Gate 3: pictures against reference pictures, by SSIM (Wang et al., 2004) on luma, and by mean colour, which SSIM does not see.
 /// It says that a picture has not changed. It never says that it looks like the place.</summary>
-internal static class ImageChecks
+internal static partial class ImageChecks
 {
     private sealed record Picture(byte[] Rgba, int Width, int Height, string Sha256);
     private static Picture Load(string path) { var raw = File.ReadAllBytes(path); var (rgba, w, h) = Png.Load(raw, Path.GetFileName(path)); return new(rgba, w, h, Convert.ToHexStringLower(SHA256.HashData(raw))); }

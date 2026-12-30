@@ -1,4 +1,5 @@
 import commun;
+import meteo;
 import bruit;
 import air;
 import saison;
@@ -28,7 +29,8 @@ struct Passage   // place dans le rameau ; hasard, genre, numÃ©ro, part de lumiÃ
     }
     else { float r = k.genre == 2u ? 0.55 : 0.88; p = k.p + b * float3(r, r, r * 0.72); axe = normalize(b * 0.8 + float3(0.0, 0.0, -0.10) + 0.8 * dehors); L = (k.genre == 2u ? 0.16 : 0.25) * (0.75 + 0.5 * w); l = L * 0.62; }
     float3 n = normalize(dehors * 0.5 + float3(0.0, 0.0, k.genre == 0u ? 1.1 : 0.7) + (k.genre == 0u ? 0.9 : 1.5) * (float3(u.y, u.z, u.x) - 0.5)); cote = normalize(cross(axe, n)); n = cross(cote, axe);
-    p += 0.018 * sin(C.taille.z * float3(2.1, 1.7, 2.6) + 6.0 * u + p.x); float px = d * C.oeil.w; L = max(L * gros, 1.2 * px); l = max(l * gros, 0.8 * px);
+    p += 0.018 * sin(C.taille.z * float3(2.1, 1.7, 2.6) + 6.0 * u + p.x);
+    if (C.dynamique > 0.0) p.xy += C.dynamique * poussee(k); float px = d * C.oeil.w; L = max(L * gros, 1.2 * px); l = max(l * gros, 0.8 * px);
     sortie.vU = float2(s == 1 || s == 4 || s == 5 ? 1.0 : -1.0, s == 2 || s == 3 || s == 5 ? 1.0 : -1.0); float3 o = axe * L * sortie.vU.x + cote * l * sortie.vU.y - n * L * 0.18 * sortie.vU.x * sortie.vU.x; p += o; sortie.vG = float4(u.x, float(k.genre), float((i * 31 + f) & 2047), 0.0);
     float3 t = k.genre == 0u ? sapin(arbre) * lerp(3.2, 1.7, smoothstep(60.0, 180.0, d)) : k.genre == 1u ? hetreAu(clamp(arbre + 0.5 * (w - 0.5), 0.0, 1.0)) : lerp(sapin(0.8), herbeAu(0.8, k.p, 1.0), 0.35); t *= 0.65 + 0.75 * u.x;
     t = lerp(t, float3(0.82, 0.84, 0.87), poudre(p, k.dessus, k.prof) * step(0.45, w));

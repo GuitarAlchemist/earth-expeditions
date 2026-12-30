@@ -1,4 +1,5 @@
 import commun;
+import meteo;
 import bruit;
 import air;
 import saison;
@@ -21,6 +22,7 @@ struct Passage
     bool feu = a.w > 3.5 && (a.w < 4.5 || al > 0.5); float t = float(j) / float(R), an = 6.2832 * (float(i) + 0.5 * float(j & 1)) / float(N) + al * 6.0;
     float etage = frac(t * 6.0), r = feu ? h * 0.30 * sqrt(max(1.0 - pow(2.0 * t - 1.0, 2.0), 0.0)) : h * 0.17 * (1.0 - t) * (1.15 - 0.5 * etage) + 0.05; float bas = feu ? 0.22 : 0.08;
     float3 dir = float3(cos(an), sin(an), 0.0); r *= 1.0 + 0.55 * bruit(float3(dir.xy * 1.7 + al * 9.0, t * 5.0)); float3 p = pied + float3(dir.xy * r, h * (bas + (1.0 - bas) * t)), n = normalize(feu ? float3(dir.xy, 2.0 * t - 0.8) : float3(dir.xy, 0.55));
+    if (C.dynamique > 0.0) p.xy += C.dynamique * flexion(a.xy, p.z - z0, C.taille.z);
     float nu = feu ? 1.0 - clamp(C.saison.y * 1.3 - 0.3 * al, 0.0, 1.0) : 0.0, prof = (1.0 - t) * h * 0.22; float3 c = (feu ? hetreAu(al) : sapin(al)) * (0.8 + 0.4 * hasard(int3(i, j, int(al * 1000.0))));
     float3 q = p - C.oeil.xyz, T, S; air(q, 0.5, 5, T, S); sortie.vL = (feuillage(p, n, c, p.z - z0, prof, feu ? 0.5 : 0.15, 0.0) * T + S) * C.lumiere.w; sortie.vP = p; sortie.vA = lerp(0.86, 0.35, nu); position = projette(q);
     return sortie;

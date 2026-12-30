@@ -1,4 +1,5 @@
 import commun;
+import meteo;
 import bruit;
 import air;
 import saison;
@@ -20,6 +21,7 @@ struct Passage
     n = normalize(n + 0.55 * (float3(frac(h * 71.3), frac(h * 193.7), frac(h * 377.1)) - 0.5));
     float arbre = 0.5 + 0.5 * bruit(float3(p.xy / 9.0, 4.0)), nu = nudite(genre, arbre);
     float3 q = p - C.oeil.xyz; float d = length(q), r = (genre == 2u ? 0.42 : genre == 1u ? 0.80 : 0.66) * (0.75 + 0.5 * h) * P.d.x * lerp(1.0, 0.62, nu); r = max(r, 0.55 * d * C.oeil.w);
+    if (C.dynamique > 0.0) { p.xy += C.dynamique * poussee(k); q = p - C.oeil.xyz; }
     float2 e = float2(s == 1 || s == 4 || s == 5 ? 1.0 : -1.0, s == 2 || s == 3 || s == 5 ? 1.0 : -1.0);
     // aiguilles : tache couchée ; feuilles : tache ronde
     float3 x = C.droite.xyz, y = C.haut.xyz; float2 f = genre == 0u ? float2(1.15, 0.72) : float2(1.0, 0.92); float3 o = q + (x * e.x * f.x + y * e.y * f.y) * r * 1.6;

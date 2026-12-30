@@ -1,4 +1,5 @@
 import commun;
+import meteo;
 import bruit;
 import saison;
 struct Lot { int4 c; float4 d; };
@@ -18,6 +19,7 @@ struct Passage
     // cinq brins par touffe, chacun un triangle penché
     float a = 6.283 * hasard(k + int3(0, b, 3)), q = hasard(k + int3(0, b, 9)); float2 dir = float2(cos(a), sin(a)); float l = max(0.0045 + 0.004 * q, 0.55 * d * C.oeil.w) * (pas > 0.1 ? 1.4 : 1.0) + 0.030 * pas * step(0.1, pas), vent = 0.05 * sin(C.taille.z * 1.7 + p.x * 0.7 + p.y * 0.4);
     float3 o = pied + float3(dir * min(pas, 0.5) * (0.10 + 0.60 * q), -0.01); float t = s == 2 ? 1.0 : 0.0; float3 w = o + float3(dir * (0.55 * q + vent) * haut * t, haut * (0.7 + 0.5 * q) * t) + C.droite.xyz * l * (s == 0 ? -1.0 : s == 1 ? 1.0 : 0.0);
+    if (C.dynamique > 0.0) w.xy += C.dynamique * ventChamp(p, C.taille.z) * (haut * 0.55 * t);
     // chaque touffe a sa couleur : tendre, sombre, ou déjà jaune
     float sorte = hasard(k + int3(0, 0, 21)), clair = 0.62 + 0.75 * hasard(k + int3(0, 0, 23)); float3 teinte = clair * (sorte < 0.24 ? float3(0.62, 0.78, 0.80) : sorte < 0.42 ? float3(1.75, 1.35, 1.15) : float3(1.0, 1.06, 0.92));
     float3 c = herbeAu(ma.a, pied, 0.05) * teinte * (0.75 + 0.5 * q) * lerp(0.42, 1.18, t), nn = normalize(m * 1.4 + float3(dir * 0.5, 0.0)); float j = jour(p, haut * t), e = dot(nn, C.lumiere.xyz);
