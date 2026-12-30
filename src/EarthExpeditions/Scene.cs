@@ -141,7 +141,7 @@ internal sealed unsafe class Scene : IDisposable
 
     public void Develop(CommandBuffer cb, int slot, float fade)
     {
-        var push = stackalloc Vector4[] { new(Math.Clamp((-6 - Light.SunHeight) / 6, 0, 1), 0.10f, fade, 1.0f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
+        var push = stackalloc Vector4[] { new(Math.Clamp((-6 - Light.SunHeight) / 6, 0, 1), 0.10f, fade, 1.10f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
     }
 
     public void Dispose()

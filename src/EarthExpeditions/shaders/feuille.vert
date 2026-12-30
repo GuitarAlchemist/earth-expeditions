@@ -29,5 +29,5 @@ void main()
     t = mix(t, vec3(0.82, 0.84, 0.87), poudre(p, k.dessus, k.prof) * step(0.45, w));
     // la face qui regarde le soleil, et la lumière au travers de l'autre
     vec3 vers = normalize(C.oeil.xyz - p); if (dot(n, vers) < 0.0) n = -n; float creux = clamp(dot(b, dehors) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 T, S; air(p - C.oeil.xyz, 0.5, 3, T, S); vL = (feuillage(p, normalize(mix(n, dehors, 0.45)), t, k.dessus, k.prof, k.genre == 0u ? 0.12 : 0.7) * mix(0.60, 1.20, creux) * T + S) * C.lumiere.w; gl_Position = projette(p - C.oeil.xyz);
+    vec3 T, S; air(p - C.oeil.xyz, 0.5, 3, T, S); vL = (feuillage(p, normalize(mix(n, dehors, 0.45)), t, k.dessus, k.prof, k.genre == 0u ? 0.15 : 1.0, 1.0) * mix(0.60, 1.20, creux) * T + S) * C.lumiere.w; gl_Position = projette(p - C.oeil.xyz);
 }

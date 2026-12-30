@@ -66,7 +66,7 @@ void briqueRoche(vec3 p, float d, float roche, vec3 large, inout vec3 n, inout v
     pierre = mix(pierre, vec3(0.118, 0.119, 0.121), smoothstep(0.02, -0.42, ton + 0.35 * grand));
     pierre = mix(pierre, vec3(0.31, 0.205, 0.112), 0.75 * smoothstep(0.26, 0.50, motif(p * vec3(1, 1, 0.5) + 151.0, 46.0, px, 3)) * raide);
     float coule = coulures(p, large, px);
-    pierre *= mix(0.50, 1.0, smoothstep(1935.0, 2010.0, p.z + 20.0 * motif(p + 2.0, 120.0, px, 2))); // lu sur la photo : la muraille du bas est plus sombre que les étages du haut
+    pierre *= mix(0.36, 1.0, smoothstep(1935.0, 2010.0, p.z + 20.0 * motif(p + 2.0, 120.0, px, 2))); // lu sur la photo : la muraille du bas est plus sombre que les étages du haut
     pierre *= mix(1.0, 0.80, coule); pierre *= 1.0 + 0.7 * grain;
     float vide = clamp(1.0 - 1.35 * creux - 0.35 * fente, 0.16, 1.0);
     a = mix(a, pierre * mix(1.0, 0.75, fente), part * mix(0.55, 1.0, raide)); n = normalize(mix(n, m, part)); ciel *= mix(1.0, vide, part);

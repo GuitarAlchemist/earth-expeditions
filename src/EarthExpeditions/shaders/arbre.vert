@@ -17,5 +17,5 @@ void main()
     float etage = fract(t * 6.0), r = feu ? h * 0.30 * sqrt(max(1.0 - pow(2.0 * t - 1.0, 2.0), 0.0)) : h * 0.17 * (1.0 - t) * (1.15 - 0.5 * etage) + 0.05; float bas = feu ? 0.22 : 0.08;
     vec3 dir = vec3(cos(an), sin(an), 0.0); r *= 1.0 + 0.55 * bruit(vec3(dir.xy * 1.7 + al * 9.0, t * 5.0)); vec3 p = pied + vec3(dir.xy * r, h * (bas + (1.0 - bas) * t)), n = normalize(feu ? vec3(dir.xy, 2.0 * t - 0.8) : vec3(dir.xy, 0.55));
     float nu = feu ? 1.0 - clamp(C.saison.y * 1.3 - 0.3 * al, 0.0, 1.0) : 0.0, prof = (1.0 - t) * h * 0.22; vec3 c = (feu ? hetreAu(al) : sapin(al)) * (0.8 + 0.4 * hasard(ivec3(i, j, int(al * 1000.0))));
-    vec3 q = p - C.oeil.xyz, T, S; air(q, 0.5, 5, T, S); vL = (feuillage(p, n, c, p.z - z0, prof, feu ? 0.5 : 0.15) * T + S) * C.lumiere.w; vP = p; vA = mix(0.86, 0.35, nu); gl_Position = projette(q);
+    vec3 q = p - C.oeil.xyz, T, S; air(q, 0.5, 5, T, S); vL = (feuillage(p, n, c, p.z - z0, prof, feu ? 0.5 : 0.15, 0.0) * T + S) * C.lumiere.w; vP = p; vA = mix(0.86, 0.35, nu); gl_Position = projette(q);
 }

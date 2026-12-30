@@ -13,7 +13,7 @@ const vec3 HETRE = vec3(0.150, 0.142, 0.130), SAPIN = vec3(0.075, 0.058, 0.045);
 void pose(vec3 a, vec3 b, float ra, float rb, int s, vec3 teinte, float dessus, float prof)
 {
     float t = s == 2 || s == 3 || s == 5 ? 1.0 : 0.0, c = s == 1 || s == 4 || s == 5 ? 1.0 : -1.0; vec3 p = mix(a, b, t), v = normalize(C.oeil.xyz - p), x = normalize(cross(b - a, v) + vec3(1e-5)); float r = max(mix(ra, rb, t), 0.45 * length(p - C.oeil.xyz) * C.oeil.w);
-    vec3 n = normalize(v * 0.55 + x * c * 0.85); p += x * c * r; vec3 T, S; air(p - C.oeil.xyz, 0.5, 3, T, S); vL = (feuillage(p, n, teinte, dessus, prof, 0.0) * T + S) * C.lumiere.w; gl_Position = projette(p - C.oeil.xyz);
+    vec3 n = normalize(v * 0.55 + x * c * 0.85); p += x * c * r; vec3 T, S; air(p - C.oeil.xyz, 0.5, 3, T, S); vL = (feuillage(p, n, teinte, dessus, prof, 0.0, 1.0) * T + S) * C.lumiere.w; gl_Position = projette(p - C.oeil.xyz);
 }
 void main()
 {

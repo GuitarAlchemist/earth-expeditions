@@ -19,8 +19,8 @@ void main()
     // aiguilles : tache couchée ; feuilles : tache ronde
     vec3 x = C.droite.xyz, y = C.haut.xyz; vec2 f = genre == 0u ? vec2(1.15, 0.72) : vec2(1.0, 0.92); vec3 o = q + (x * e.x * f.x + y * e.y * f.y) * r * 1.6;
     if (d < P.d.y || SPLATS < 0.5 || depres(d, h, P.d.z)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-    vec3 t = genre == 0u ? sapin(arbre) : genre == 1u ? hetreAu(arbre) : mix(sapin(0.8), herbeAu(0.8, p, 1.0), 0.35); t *= 0.70 + 0.65 * h;
+    vec3 t = genre == 0u ? sapin(arbre) * 0.75 : genre == 1u ? hetreAu(arbre) : mix(sapin(0.8), herbeAu(0.8, p, 1.0), 0.35); t *= 0.70 + 0.65 * h;
     t = mix(t, vec3(0.82, 0.84, 0.87), poudre(p, dessus, prof) * (1.0 - 0.6 * nu) * step(0.35, h + 0.3));
-    vec3 T, S; air(q, 0.5, 5, T, S); vL = (feuillage(p, n, t, dessus, prof, genre == 1u ? 0.55 : 0.15) * T + S) * C.lumiere.w;
+    vec3 T, S; air(q, 0.5, 5, T, S); vL = (feuillage(p, n, t, dessus, prof, genre == 1u ? 0.55 : 0.15, 0.0) * T + S) * C.lumiere.w;
     vU = e * 1.6; vG = vec4(h, mix(0.95, d < 110.0 ? 0.16 : 0.42, nu), float(i & 1023), (genre == 0u ? -1.0 : 1.0) * r / (d * C.oeil.w)); gl_Position = projette(o);
 }
