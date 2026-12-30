@@ -22,6 +22,9 @@ void briqueEboulis(vec3 p, float d, float part, inout vec3 n, inout vec3 a, inou
     }
     // couloirs plus clairs, dans le sens de la pente
     vec2 bas = n.xy / max(length(n.xy), 0.05), trav = vec2(-bas.y, bas.x); float coul = motif(vec3(dot(p.xy, trav), dot(p.xy, bas) * 0.09, 3.0), 26.0, px, 4) * smoothstep(0.06, 0.2, pente);
-    vec3 b = mix(vec3(0.195, 0.188, 0.176), vec3(0.262, 0.248, 0.224), clamp(0.5 + ton + 0.9 * coul + 0.4 * motif(p, 130.0, px, 3), 0.0, 1.0));
+    float brun = smoothstep(2030.0, 2180.0, p.z) * (1.0 - smoothstep(2450.0, 2620.0, p.z));   // orthophoto IGN : éboulis plus bruns à cette hauteur
+    vec3 b = mix(mix(vec3(0.140, 0.129, 0.111), vec3(0.142, 0.123, 0.098), brun), mix(vec3(0.200, 0.183, 0.155), vec3(0.202, 0.176, 0.139), brun), clamp(0.5 + ton + 0.9 * coul + 0.4 * motif(p, 130.0, px, 3), 0.0, 1.0));
+    // au pied du cirque, l'éboulis est plus sombre et l'herbe le gagne : lu sur une photo libre du 10 août
+    float bas2 = 1.0 - smoothstep(1790.0, 1960.0, p.z + 40.0 * motif(p + 3.0, 60.0, px, 3)); b = mix(b, mix(b * 0.66, herbeAu(0.62, p, px), 0.62 * smoothstep(-0.12, 0.26, motif(p + 47.0, 19.0, px, 4))), bas2);
     a = mix(a, b, part); n = normalize(mix(n, normalize(n + vec3(m, 0.0)), part)); ciel *= mix(1.0, clamp(1.0 - 0.6 * creux, 0.25, 1.0), part);
 }

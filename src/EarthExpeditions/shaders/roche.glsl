@@ -59,9 +59,12 @@ void briqueRoche(vec3 p, float d, float roche, vec3 large, inout vec3 n, inout v
     float fente = smoothstep(0.52, 0.88, 1.0 - abs(motif(p * vec3(1, 1, 0.16) + 9.0, 34.0, px, 4)) * 5.0) * raide;
     // teinte de la roche seule : gris calcaire, bancs clairs, bancs sombres, ocres rares ; coulures d'eau
     float grand = motif(p * vec3(1, 1, 1.6) + 5.0, 240.0, px, 3), grain = motif(p, 3.0, px, 4);
-    vec3 pierre = mix(vec3(0.205, 0.197, 0.185), vec3(0.285, 0.268, 0.238), smoothstep(-0.25, 0.45, ton + 0.5 * grand));
-    pierre = mix(pierre, vec3(0.120, 0.122, 0.126), smoothstep(0.02, -0.42, ton + 0.35 * grand));
-    pierre = mix(pierre, vec3(0.33, 0.235, 0.140), 0.75 * smoothstep(0.30, 0.52, motif(p * vec3(1, 1, 0.5) + 151.0, 46.0, px, 3)) * raide);
+    // écarts de teinte relevés sur l'orthophoto IGN d'été, rapportés à la neige : rouge sur vert de 0,94 à 1,18, bleu sur vert de 1,02 à 0,80, le plus ocre entre 2 100 et 2 500 m
+    float ocre = smoothstep(2030.0, 2180.0, p.z + 40.0 * grand) * (1.0 - smoothstep(2450.0, 2620.0, p.z + 40.0 * grand)), bande = bruit(vec3(9.1, 4.7, s / 13.0)) + 0.6 * bruit(vec3(2.1, 8.7, s / 4.1)) + 0.7 * motif(p + 29.0, 85.0, px, 3);
+    vec3 pierre = mix(vec3(0.196, 0.186, 0.172), vec3(0.272, 0.250, 0.212), smoothstep(-0.25, 0.45, ton + 0.5 * grand));
+    pierre = mix(pierre, vec3(0.262, 0.212, 0.148), smoothstep(-0.05, 0.60, bande + 0.45 * ocre - 0.15) * mix(0.55, 0.9, ocre));
+    pierre = mix(pierre, vec3(0.118, 0.119, 0.121), smoothstep(0.02, -0.42, ton + 0.35 * grand));
+    pierre = mix(pierre, vec3(0.31, 0.205, 0.112), 0.75 * smoothstep(0.26, 0.50, motif(p * vec3(1, 1, 0.5) + 151.0, 46.0, px, 3)) * raide);
     float coule = coulures(p, large, px);
     pierre *= mix(0.50, 1.0, smoothstep(1935.0, 2010.0, p.z + 20.0 * motif(p + 2.0, 120.0, px, 2))); // lu sur la photo : la muraille du bas est plus sombre que les étages du haut
     pierre *= mix(1.0, 0.80, coule); pierre *= 1.0 + 0.7 * grain;

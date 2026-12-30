@@ -34,11 +34,12 @@ void main()
         // la photo ne donne que ses écarts au mètre, atténués : sa saison, sa neige et ses ombres n'entrent pas
         vec3 grain = mix(vec3(1.0), clamp(t.rgb / 0.502, 0.45, 1.7), t.a * 0.75);
         float vert = clamp(ma.a + 0.45 * motif(p + 63.0, 14.0, px, 5), 0.0, 1.0) * smoothstep(0.02, 0.12, ma.a) * smoothstep(0.60, 0.78, nCarte.z + 0.08 * motif(p, 5.0, px, 3)); foret = max(ma.g, ma.b);
-        a = vec3(0.225, 0.215, 0.198); vec3 n0 = n;
+        a = vec3(0.178, 0.166, 0.147); vec3 n0 = n;
         briqueEboulis(p, d, (1.0 - ma.r) * (1.0 - smoothstep(0.25, 0.7, vert)), n, a, vu);
-        float pre = smoothstep(0.2, 0.65, vert); a = mix(a, herbeAu(vert, p, px) * 0.82, pre); n = normalize(mix(n, large + vec3(0.22 * motif(p + 5.0, 0.6, px, 4), 0.22 * motif(p.yxz + 5.0, 0.6, px, 4), 0.0), 0.6 * pre)); vu *= 1.0 - 0.25 * pre; a = mix(a, vec3(0.055, 0.050, 0.028), mb.a * 0.6);
+        float pre = smoothstep(0.2, 0.65, vert); a = mix(a, herbeAu(vert, p, px) * mix(0.55, 0.85, smoothstep(20.0, 160.0, d) + 1.0 - HERBE), pre); n = normalize(mix(n, large + vec3(0.22 * motif(p + 5.0, 0.6, px, 4), 0.22 * motif(p.yxz + 5.0, 0.6, px, 4), 0.0), 0.6 * pre)); vu *= 1.0 - 0.25 * pre; a = mix(a, vec3(0.055, 0.050, 0.028), mb.a * 0.6);
         a = mix(a, a * grain, 1.0 - ma.r);
-        a = mix(a, mix(sapin(0.5), hetreAu(0.5), ma.b / max(foret, 0.01)) * (1.0 + 0.8 * motif(p, 9.0, px, 3)), foret * (1.0 - 0.7 * FORET));
+        // sous les arbres : de loin la couleur des houppiers, de près une litière de feuilles et d'aiguilles
+        a = mix(a, mix(mix(vec3(0.085, 0.062, 0.040), vec3(0.120, 0.082, 0.048), ma.b / max(foret, 0.01)), mix(sapin(0.5), hetreAu(0.5), ma.b / max(foret, 0.01)), smoothstep(60.0, 260.0, d)) * (1.0 + 0.8 * motif(p, d < 90.0 ? 0.9 : 9.0, px, 3)), foret * (1.0 - 0.6 * FORET));
         briqueRoche(p, d, ma.r, large, n, a, vu);
         vec2 eau = mouille(p, px); a *= mix(1.0, 0.46, eau.x * (1.0 - 0.6 * C.eau.y));
         float glace = eau.y * smoothstep(0.15, 0.75, C.eau.y); if (glace > 0.0) { a = mix(a, vec3(0.50, 0.62, 0.68) * (1.0 + 0.45 * motif(p * vec3(1.0, 1.0, 0.12), 5.0, px, 5)), glace); n = normalize(mix(n, large + 0.35 * vec3(motif(p * vec3(1.0, 1.0, 0.15), 4.0, px, 3), motif(p.yxz * vec3(1.0, 1.0, 0.15) + 9.0, 4.0, px, 3), 0.0), 0.8 * glace)); }
@@ -51,9 +52,10 @@ void main()
         vec3 lisse = normalize(mix(n, large, 0.65) + 0.10 * vec3(motif(p * vec3(1, 0.35, 1), 3.2, px, 3), motif(p.yxz + 7.0, 3.2, px, 3), 0.0));
         a = mix(a, blanc, nv.x); n = normalize(mix(n, lisse, nv.x)); vu = mix(vu, 1.0, nv.x);
     }
-    float autour = mix(0.16, 0.62, smoothstep(60.0, 100.0, C.saison.x) * (1.0 - smoothstep(170.0, 250.0, C.saison.x)) * NEIGE);
-    vec3 amb = ambiante(p.xy, n, autour); float dir = max(dot(n, C.lumiere.xyz), 0.0) * jour(p.xy, 0.02);
-    vec3 L = a / PI * (C.direct.rgb * dir * mix(1.0, vu, 0.6) + amb * vu * (0.75 + 0.25 * dot(n, large)));
+    float autour = mix(0.24, 0.62, smoothstep(60.0, 100.0, C.saison.x) * (1.0 - smoothstep(170.0, 250.0, C.saison.x)) * NEIGE);
+    vec3 amb = ambiante(p.xy, n, autour); // une paroi vraie n'est pas lisse : ses ressauts, plus fins que le relevé, déchirent le bord de l'ombre
+    float rude = P.d.y > 0.5 ? 0.0 : smoothstep(0.80, 0.45, pose) * ROCHE; float dir = max(dot(n, C.lumiere.xyz), 0.0) * jourFlou(p.xy, 0.02 + rude * (6.0 * motif(p * vec3(1.0, 1.0, 1.6) + 83.0, 14.0, px, 5) + 0.6), 2.4 * rude);
+    vec3 L = a / PI * (C.direct.rgb * dir * mix(1.0, vu, 0.6) + amb * vu * max(0.75 + 0.25 * dot(n, large) + 0.9 * (n.z - large.z), 0.35));
     vec3 T, S; air(vQ, fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 10, T, S);
     couleur = vec4((L * T + S) * C.lumiere.w, 1.0);
 }
