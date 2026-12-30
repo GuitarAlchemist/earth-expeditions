@@ -18,10 +18,16 @@
     <PackageReference Include="Ahwoo.Brutal.ShaderC" Version="[2026.10.2]" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="shaders\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="shaders\slang\*.slang;shaders\slang\spv\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- GLSL remains available only as an explicitly selected development oracle. Clean publish is Slang-only. -->
+    <None Include="shaders\*.vert;shaders\*.frag;shaders\*.glsl" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <None Update="shaders\*.vert;shaders\*.frag;shaders\*.glsl" Condition="'$(EarthPublishGlslOracle)'=='true'" CopyToPublishDirectory="PreserveNewest" />
     <None Include="ui\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="branding\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\NOTICE.txt;..\..\THIRD_PARTY.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\LICENSES\**\*.txt" LinkBase="LICENSES" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="RequireSlangBuild" BeforeTargets="Build;Publish" Condition="'$(EarthGlslOracleOnly)'!='true'">
+    <Error Condition="!Exists('shaders/slang/spv/built.json')" Text="Slang shaders are required. Run tools/slang with the pinned slangc before building; EarthGlslOracleOnly=true is an explicit diagnostic build." />
+  </Target>
 </Project>

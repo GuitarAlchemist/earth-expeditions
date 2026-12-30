@@ -9,7 +9,7 @@ namespace EarthExpeditions;
 /// <summary>Words, plain panels and the framework's logo, drawn over the picture.</summary>
 internal sealed unsafe class Overlay : IDisposable
 {
-    private const int Most = 6000, Stride = 64;
+    private const int Most = 6000, Stride = ShaderHostContract.OverlayStride;
     private readonly Gpu gpu; private readonly Texture letters, logo; private readonly int height, atlasW, atlasH; private readonly float logoRatio; private readonly Dictionary<string, float[]> glyphs; private readonly VkSampler smooth;
     private readonly DescriptorSetLayoutEx setLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] cases = new GpuBuffer[Gpu.Frames]; private readonly VkPipelineLayout layout; private readonly VkPipeline pipeline;
     private readonly List<Vector4> list = []; private readonly Held held = new();
@@ -29,7 +29,7 @@ internal sealed unsafe class Overlay : IDisposable
             setLayout = held.Keep(gpu.Device.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new() { Binding = 0, DescriptorType = VkDescriptorType.StorageBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, new() { Binding = 1, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }, new() { Binding = 2, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null), x => x.Dispose());
             pool = held.Keep(gpu.Device.CreateDescriptorPool(new DescriptorPoolEx.CreateInfo { MaxSets = Gpu.Frames, PoolSizes = [new VkDescriptorPoolSize { Type = VkDescriptorType.StorageBuffer, DescriptorCount = Gpu.Frames }, new VkDescriptorPoolSize { Type = VkDescriptorType.CombinedImageSampler, DescriptorCount = Gpu.Frames * 2 }] }, null), x => x.Dispose());
             for (int i = 0; i < Gpu.Frames; i++) { sets[i] = gpu.Device.AllocateDescriptorSet(pool, setLayout); cases[i] = held.Keep(gpu.MakeBuffer(Most * Stride, VkBufferUsageFlags.StorageBufferBit), gpu.Drop); gpu.Bind(sets[i], 0, cases[i], VkDescriptorType.StorageBuffer); gpu.Bind(sets[i], 1, letters.View, smooth); gpu.Bind(sets[i], 2, logo.View, smooth); }
-            layout = held.Keep(gpu.Device.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(16) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); pipeline = held.Keep(gpu.MakePipeline("panneau.vert", "panneau.frag", layout, toScreen: true, blend: true), x => gpu.Device.DestroyPipeline(x, null));
+            layout = held.Keep(gpu.Device.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(ShaderHostContract.OverlayPushBytes) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); pipeline = held.Keep(gpu.MakePipeline("panneau.vert", "panneau.frag", layout, toScreen: true, blend: true), x => gpu.Device.DestroyPipeline(x, null));
         }
         catch { held.Dispose(); throw; }
     }

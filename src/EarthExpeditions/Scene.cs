@@ -9,7 +9,7 @@ namespace EarthExpeditions;
 /// <summary>One place drawn from its measured relief. The relief is read and never written.</summary>
 internal sealed unsafe class Scene : IDisposable
 {
-    private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = 76, Packets = 15600, Spray = 700, Leaves = 26, Sprays = 7; private const float LeafReach = 70, LimbReach = 90, SprayReach = 240;
+    private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = ShaderHostContract.UniformFloats, Packets = 15600, Spray = 700, Leaves = 26, Sprays = 7; private const float LeafReach = 70, LimbReach = 90, SprayReach = 240;
     private readonly Gpu gpu; public readonly Ground Ground; private readonly (int X, int Y, float Low, float High, float[] Error)[] patches; private readonly List<Texture> still = []; private Texture[] moving = [];
     private readonly VkSampler clamp, turn, screen; private readonly DescriptorSetLayoutEx setLayout, lightLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames], lights = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] uniform = new GpuBuffer[Gpu.Frames];
     private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop, spots, crowns, grass, water, leaves, limbs, stones; private readonly int treeCount; private readonly GpuBuffer forest, trees, falls; private readonly int[] packets; private readonly (int First, int Count, float Low, float High, float Density)[] squares; private bool built; private readonly Held held = new();
@@ -36,7 +36,7 @@ internal sealed unsafe class Scene : IDisposable
             {
                 sets[s] = d.AllocateDescriptorSet(pool, setLayout); lights[s] = d.AllocateDescriptorSet(pool, lightLayout); uniform[s] = held.Keep(gpu.MakeBuffer(UniformFloats * 4, VkBufferUsageFlags.UniformBufferBit), gpu.Drop); gpu.Bind(sets[s], 0, uniform[s], VkDescriptorType.UniformBuffer); for (int i = 0; i < still.Count; i++) gpu.Bind(sets[s], i + 1, still[i].View, clamp); gpu.Bind(sets[s], Maps + 1, forest, VkDescriptorType.StorageBuffer); gpu.Bind(sets[s], Maps + 2, trees, VkDescriptorType.StorageBuffer); gpu.Bind(sets[s], Maps + 3, falls, VkDescriptorType.StorageBuffer);
             }
-            layout = held.Keep(d.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); lightPipe = held.Keep(d.CreatePipelineLayout([lightLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); Reload(); gpu.Resized += Follow; Follow();
+            layout = held.Keep(d.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(ShaderHostContract.ScenePushBytes) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); lightPipe = held.Keep(d.CreatePipelineLayout([lightLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(ShaderHostContract.ScenePushBytes) }], null), x => gpu.Device.DestroyPipelineLayout(x, null)); Reload(); gpu.Resized += Follow; Follow();
         }
         catch { Dispose(); throw; }
     }

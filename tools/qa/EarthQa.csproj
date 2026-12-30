@@ -10,7 +10,7 @@
     <App>../../src/EarthExpeditions/</App>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(App)Checks.cs;$(App)Report.cs;$(App)Pack.cs;$(App)View.cs;$(App)Season.cs;$(App)Sky.cs;$(App)Light.cs;$(App)Png.cs;$(App)Reductions.cs;$(App)Whole.cs;$(App)Held.cs;$(App)Scope.cs;$(App)Falls.cs;$(App)Latest.cs;$(App)ShownTime.cs;$(App)Texts.cs;$(App)Shelf.cs" LinkBase="App" />
+    <Compile Include="$(App)Checks.cs;$(App)Report.cs;$(App)Pack.cs;$(App)View.cs;$(App)Season.cs;$(App)Sky.cs;$(App)Light.cs;$(App)Png.cs;$(App)Reductions.cs;$(App)Whole.cs;$(App)Held.cs;$(App)Scope.cs;$(App)Falls.cs;$(App)Latest.cs;$(App)ShownTime.cs;$(App)Texts.cs;$(App)Shelf.cs;$(App)ShaderCaptureReceipt.cs;$(App)SlangSet.cs;$(App)SpirvShape.cs" LinkBase="App" />
     <Compile Include="$(App)AssetPacks/*.cs" LinkBase="App/AssetPacks" />
     <Compile Include="../asset-packs/PackWriter.cs" LinkBase="App/AssetPacks" />
     <None Include="baseline.json;$(App)shaders/saison.glsl;$(App)ui/letters.json" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />

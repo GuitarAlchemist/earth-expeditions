@@ -22,7 +22,7 @@ internal sealed class SpirvShape
             int n = (int)(w[i] >> 16); if (n == 0 || i + n > w.Length) throw new InvalidDataException("SPIR-V is cut short"); var op = (Op)(w[i] & 0xffff); var a = w.Slice(i + 1, n - 1).ToArray(); i += n;
             switch (op)
             {
-                case Op.EntryPoint: if (stage is not null) throw new InvalidDataException("two entry points"); stage = a[0] switch { 0 => "vertex", 4 => "fragment", _ => $"stage {a[0]}" }; if (a[2] != 0x6e69616d || a[3] != 0) throw new InvalidDataException("the entry point is not called main"); break;
+                case Op.EntryPoint: if (a.Length < 4) throw new InvalidDataException("truncated entry point"); if (stage is not null) throw new InvalidDataException("two entry points"); stage = a[0] switch { 0 => "vertex", 4 => "fragment", _ => $"stage {a[0]}" }; if (a[2] != 0x6e69616d || a[3] != 0) throw new InvalidDataException("the entry point is not called main"); break;
                 case Op.Capability: Needs.Add(a[0]); break;
                 case Op.TypeInt or Op.TypeFloat or Op.TypeVector or Op.TypeMatrix or Op.TypeImage or Op.TypeSampler or Op.TypeSampledImage or Op.TypeArray or Op.TypeRuntimeArray or Op.TypeStruct or Op.TypePointer: types[a[0]] = (op, a[1..]); break;
                 case Op.Constant: constants[a[1]] = a[2]; break;
@@ -50,14 +50,14 @@ internal sealed class SpirvShape
         var (op, of) = types[id]; uint Stride(Mark m) => marks.TryGetValue((id, -1, m), out uint v) ? v : 0;
         return op switch
         {
-            Op.TypeFloat => $"float@{at}", Op.TypeInt => $"{(of[1] == 1 ? "int" : "uint")}@{at}", Op.TypeVector => string.Join(' ', Enumerable.Range(0, (int)of[1]).Select(k => Laid(of[0], at + (uint)k * 4))),
-            Op.TypeArray => string.Join(' ', Enumerable.Range(0, (int)constants[of[1]]).Select(k => Laid(of[0], at + (uint)k * Stride(Mark.ArrayStride)))), Op.TypeRuntimeArray => $"every {Stride(Mark.ArrayStride)}: [{Laid(of[0], at)}]",
+            Op.TypeFloat => of[0] == 32 ? $"float@{at}" : $"float{of[0]}@{at}", Op.TypeInt => $"{(of[1] == 1 ? "int" : "uint")}{(of[0] == 32 ? "" : of[0].ToString())}@{at}", Op.TypeVector => string.Join(' ', Enumerable.Range(0, (int)of[1]).Select(k => Laid(of[0], at + (uint)k * (types[of[0]].Of[0] / 8)))),
+            Op.TypeMatrix => $"matrix columns {of[1]} of {Laid(of[0], at)}", Op.TypeArray => string.Join(' ', Enumerable.Range(0, (int)constants[of[1]]).Select(k => Laid(of[0], at + (uint)k * Stride(Mark.ArrayStride)))), Op.TypeRuntimeArray => $"every {Stride(Mark.ArrayStride)}: [{Laid(of[0], at)}]",
             Op.TypeStruct => string.Join(' ', of.Select((t, k) => Laid(t, at + marks.GetValueOrDefault((id, k, Mark.Offset))))), Op.TypeSampledImage => Image(types[of[0]].Of), _ => $"{op}"
         };
     }
 
     // "depth unknown" (2) and "not a depth image" (0) are one and the same for a map that is only read
-    private static string Image(uint[] of) => $"image and sampler (dimension {of[1]}{(of[2] == 1 ? ", depth" : "")}{(of[3] == 1 ? ", layers" : "")}{(of[4] == 1 ? ", samples" : "")}, use {of[5]})";
+    private string Image(uint[] of) => $"image and sampler (dimension {of[1]}{(of[2] == 1 ? ", depth" : "")}{(of[3] == 1 ? ", layers" : "")}{(of[4] == 1 ? ", samples" : "")}, use {of[5]}, {Laid(of[0],0)})";
 
     /// <summary>What would break if the second took the first one's place. A resource it does not read may be left out; nothing may be added or laid out another way.</summary>
     public static IEnumerable<string> Gaps(SpirvShape first, SpirvShape second)

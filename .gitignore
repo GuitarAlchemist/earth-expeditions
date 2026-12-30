@@ -17,3 +17,7 @@ obj/
 # Built by tools/slang
 /src/EarthExpeditions/shaders/slang/spv/
 /src/EarthExpeditions/shaders/slang/spv.part/
+
+/src/EarthExpeditions/shaders/slang/spv.part-*
+/src/EarthExpeditions/shaders/slang/spv.old-*
+/src/EarthExpeditions/shaders/slang/spv.rejected-*

@@ -27,6 +27,7 @@ One setting, the date and the legal hour in France, drives the sun, the shadows,
 
 ```
 tools/get-logo.sh        # or tools\get-logo.ps1 on Windows
+dotnet run --project tools/slang -c Release -- --slangc PATH/slangc --shaders src/EarthExpeditions/shaders
 dotnet build src/EarthExpeditions -c Release
 dotnet run --project src/EarthExpeditions -c Release -- --check     # no graphics card, no data
 dotnet run --project src/EarthExpeditions -c Release -- --pack FOLDER
@@ -60,14 +61,14 @@ Views in a `--views` file carry a legal hour in France: `2026-07-05T13:45`. The 
 |---|---|
 | W A S D Q E, arrows | fly, look; Shift to go fast |
 | + and - | the hour; Page Up and Down: the month; N: the four moments |
-| Tab, B, T, H, R | next view, bricks, words, help, read the shaders again |
+| Tab, B, T, H, R | next view, bricks, words, help, restart required to reload shaders |
 | O or wheel | the telescope |
 | G | aim at the Grande Cascade, or say that it is hidden |
 | F1, F2 | credits; French or English |
 
 **The telescope.** Wheel, or + and -, to zoom; right button or arrows to aim. One more notch back at the lowest power, O or Esc give back exactly the camera there was before. Azimuth, from true north, elevation and distance come from one and the same ray: zooming does not change them. When the ray meets only sky, no distance is given. The zoom stops when the picture covers only 100 measured points in height; L goes past. West is written O in French and W in English; the key O stays the same.
 
-[tools/slang](tools/slang/README.md) compiles the same shaders written in Slang; `--shaders slang` takes them. GLSL stays the reference.
+[tools/slang](tools/slang/README.md) builds all 21 runtime stages in Slang before launch. Slang is the default and a missing/stale set stops before Vulkan. `--shaders glsl` is the explicit temporary development oracle; normal publish is Slang-only.
 
 `tools/gavarnie` holds the programs that prepare the maps of the place.
 
