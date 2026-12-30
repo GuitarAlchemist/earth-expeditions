@@ -9,7 +9,7 @@ namespace EarthExpeditions;
 /// <summary>One place drawn from its measured relief. The relief is read and never written.</summary>
 internal sealed unsafe class Scene : IDisposable
 {
-    private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = 76, Packets = 15600, Spray = 700, Leaves = 26; private const float LeafReach = 70, LimbReach = 90;
+    private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = 76, Packets = 15600, Spray = 700, Leaves = 26, Sprays = 7; private const float LeafReach = 70, LimbReach = 90, SprayReach = 240;
     private readonly Gpu gpu; public readonly Ground Ground; private readonly (int X, int Y, float Low, float High, float[] Error)[] patches; private readonly List<Texture> still = []; private Texture[] moving = [];
     private readonly VkSampler clamp, turn, screen; private readonly DescriptorSetLayoutEx setLayout, lightLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames], lights = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] uniform = new GpuBuffer[Gpu.Frames];
     private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop, spots, crowns, grass, water, leaves, limbs; private readonly int treeCount; private readonly GpuBuffer forest, trees, falls; private readonly int[] packets; private readonly (int First, int Count, float Low, float High)[] squares; private bool built; private readonly Held held = new();
@@ -122,13 +122,13 @@ internal sealed unsafe class Scene : IDisposable
             {
                 var (first, count, low, high) = squares[k]; if (count == 0) continue; var c = new Vector3(k % 79 * edge - 2500 + edge / 2, 2500 - k / 79 * edge - edge / 2, (low + high) / 2) - v.Eye; float radius = new Vector3(edge / 2, edge / 2, (high - low) / 2).Length() + 2; if (Vector3.Dot(c, ahead) < -radius) continue;
                 bool hidden = false; foreach (var p in planes) if (Vector3.Dot(c, p) < -radius) { hidden = true; break; } if (hidden) continue;
-                float distance = MathF.Max(c.Length() - radius, 1), share = Math.Clamp(MathF.Pow(1.1f / (distance * pixel * v.TachePixels), 2), 0.02f, 1); int n = Math.Max(1, (int)(count * share)); push[0] = first; ((float*)push)[4] = MathF.Min(MathF.Pow(share, -0.5f), 6); ((float*)push)[5] = v.Degage; ((float*)push)[6] = LeafReach; if (c.Length() - radius < LimbReach) close.Add((first, count, c.Length() - radius));
+                float distance = MathF.Max(c.Length() - radius, 1), share = Math.Clamp(MathF.Pow(1.1f / (distance * pixel * v.TachePixels), 2), 0.02f, 1); int n = Math.Max(1, (int)(count * share)); push[0] = first; ((float*)push)[4] = MathF.Min(MathF.Pow(share, -0.5f), 6); ((float*)push)[5] = v.Degage; ((float*)push)[6] = SprayReach; if (c.Length() - radius < SprayReach) close.Add((first, count, c.Length() - radius));
                 cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(n * 6, 1, 0, 0); Spots += n; Draws++;
             }
             // near the eye the same laser points carry real leaves, and branches lead to them from the trunk
-            void Near(int first, int count, int per, int vertices, float reach, int copies = 1) { push[0] = first; push[1] = per; ((float*)push)[5] = v.Degage; ((float*)push)[6] = reach; ((float*)push)[7] = LeafReach; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(count * vertices, copies, 0, 0); Triangles += count * vertices / 3 * copies; Draws++; }
-            cb.BindPipeline(VkPipelineBindPoint.Graphics, limbs); Near(-1, 1, 0, 30, LimbReach, treeCount); foreach (var (first, count, _) in close) Near(first, count, 0, 42, LimbReach);
-            cb.BindPipeline(VkPipelineBindPoint.Graphics, leaves); foreach (var (first, count, away) in close) if (away < LeafReach) Near(first, count, Leaves, Leaves * 6, LeafReach);
+            void Near(int first, int count, int per, int vertices, float reach, int copies = 1, float from = 0) { push[0] = first; ((float*)push)[4] = from; push[1] = per; ((float*)push)[5] = v.Degage; ((float*)push)[6] = reach; ((float*)push)[7] = LeafReach; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(count * vertices, copies, 0, 0); Triangles += count * vertices / 3 * copies; Draws++; }
+            cb.BindPipeline(VkPipelineBindPoint.Graphics, limbs); Near(-1, 1, 0, 30, SprayReach, treeCount); foreach (var (first, count, away) in close) if (away < LimbReach) Near(first, count, 0, 42, LimbReach);
+            cb.BindPipeline(VkPipelineBindPoint.Graphics, leaves); foreach (var (first, count, away) in close) { if (away < LeafReach) Near(first, count, Leaves, Leaves * 6, LeafReach); Near(first, count, Sprays, Sprays * 6, SprayReach, from: LeafReach); }
         }
         if (B(8) > 0)
         {
