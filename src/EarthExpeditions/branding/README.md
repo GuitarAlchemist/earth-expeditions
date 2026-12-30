@@ -1,0 +1,1 @@
+The BRUTAL License requires the official BRUTAL logo to be shown before the app's main function. The picture is not copied into this repository: run `tools/get-logo.sh` or `tools/get-logo.ps1`, which takes it from [ahwootech/brutal-branding](https://github.com/ahwootech/brutal-branding) at a fixed revision and checks its SHA-256. The app does not start without it.

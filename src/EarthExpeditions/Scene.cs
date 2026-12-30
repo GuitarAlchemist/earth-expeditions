@@ -1,0 +1,108 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Brutal;
+using Brutal.VulkanApi;
+using Brutal.VulkanApi.Abstractions;
+
+namespace EarthExpeditions;
+
+/// <summary>One place drawn from its measured relief. The relief is read and never written.</summary>
+internal sealed unsafe class Scene : IDisposable
+{
+    private const int Patch = 64, Levels = 6, Maps = 12, UniformFloats = 76;
+    private readonly Gpu gpu; public readonly Ground Ground; private readonly (int X, int Y, float Low, float High, float[] Error)[] patches; private readonly List<Texture> still = []; private Texture[] moving = [];
+    private readonly VkSampler clamp, turn, screen; private readonly DescriptorSetLayoutEx setLayout, lightLayout; private readonly DescriptorPoolEx pool; private readonly VkDescriptorSet[] sets = new VkDescriptorSet[Gpu.Frames], lights = new VkDescriptorSet[Gpu.Frames]; private readonly GpuBuffer[] uniform = new GpuBuffer[Gpu.Frames];
+    private readonly VkPipelineLayout layout, lightPipe; private VkPipeline ground, sky, develop; private bool built;
+    public Lighting Light { get; private set; } = null!; public int Triangles, Draws; public long MapBytes => still.Concat(moving).Sum(t => t.Bytes);
+
+    public Scene(Gpu gpu, string folder)
+    {
+        this.gpu = gpu; Ground = new(folder); patches = Split(Ground.Near); const VkFormat r32 = VkFormat.R32SFloat, rgba = VkFormat.R8G8B8A8UNorm;
+        (string Name, int Side, VkFormat Format, int Bytes, bool Reduced)[] files = [("hauteur.r32f", 5001, r32, 4, false), ("loin.r32f", 2001, r32, 4, false), ("normale.rg16s", 5001, VkFormat.R16G16SNorm, 4, true), ("masque-a.rgba8", 5001, rgba, 4, true), ("masque-b.rgba8", 5001, rgba, 4, true), ("detail.rgba8", 5001, rgba, 4, true), ("loin-masque.rgba8", 1001, rgba, 4, true), ("ciel-vu.rgba16f", 1001, VkFormat.R16G16B16A16SFloat, 8, false)];
+        foreach (var f in files) still.Add(gpu.MakeTexture(File.ReadAllBytes(Path.Combine(folder, f.Name)), f.Side, f.Side, f.Format, f.Bytes, f.Reduced, f.Name));
+        clamp = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge, 8); turn = gpu.MakeSampler(VkSamplerAddressMode.Repeat); screen = gpu.MakeSampler(VkSamplerAddressMode.ClampToEdge); var d = gpu.Device;
+        setLayout = d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.UniformBuffer, DescriptorCount = 1, StageFlags = Gpu.Both }, .. Enumerable.Range(1, Maps).Select(i => new VkDescriptorSetLayoutBinding { Binding = i, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both })] }, null);
+        lightLayout = d.CreateDescriptorSetLayout(new DescriptorSetLayoutEx.CreateInfo { Bindings = [new VkDescriptorSetLayoutBinding { Binding = 0, DescriptorType = VkDescriptorType.CombinedImageSampler, DescriptorCount = 1, StageFlags = Gpu.Both }] }, null);
+        pool = d.CreateDescriptorPool(new DescriptorPoolEx.CreateInfo { MaxSets = Gpu.Frames * 2, PoolSizes = [new VkDescriptorPoolSize { Type = VkDescriptorType.UniformBuffer, DescriptorCount = Gpu.Frames }, new VkDescriptorPoolSize { Type = VkDescriptorType.CombinedImageSampler, DescriptorCount = Gpu.Frames * (Maps + 1) }] }, null);
+        for (int s = 0; s < Gpu.Frames; s++)
+        {
+            sets[s] = d.AllocateDescriptorSet(pool, setLayout); lights[s] = d.AllocateDescriptorSet(pool, lightLayout); uniform[s] = gpu.MakeBuffer(UniformFloats * 4, VkBufferUsageFlags.UniformBufferBit); gpu.Bind(sets[s], 0, uniform[s], VkDescriptorType.UniformBuffer); for (int i = 0; i < still.Count; i++) gpu.Bind(sets[s], i + 1, still[i].View, clamp);
+        }
+        layout = d.CreatePipelineLayout([setLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null); lightPipe = d.CreatePipelineLayout([lightLayout], [new VkPushConstantRange { StageFlags = Gpu.Both, Size = new ByteSize(32) }], null); Reload(); gpu.Resized += Follow; Follow();
+    }
+
+    private void Follow() { for (int s = 0; s < Gpu.Frames; s++) gpu.Bind(lights[s], 0, gpu.LightOf(s), screen); }
+
+    /// <summary>Compiles the scene's shaders again: a brick can be changed while the window is open.</summary>
+    public void Reload()
+    {
+        var g = gpu.MakePipeline("relief.vert", "relief.frag", layout); var s = gpu.MakePipeline("ciel.vert", "ciel.frag", layout, write: false); var e = gpu.MakePipeline("ecran.vert", "developper.frag", lightPipe, toScreen: true);
+        gpu.Device.WaitIdle(); DropPipelines(); (ground, sky, develop, built) = (g, s, e, true);
+    }
+    private void DropPipelines() { if (built) foreach (var p in new[] { ground, sky, develop }) gpu.Device.DestroyPipeline(p, null); }
+
+    public void Set(Lighting light)
+    {
+        const VkFormat rg = VkFormat.R16G16SFloat, rgba = VkFormat.R16G16B16A16SFloat; static ReadOnlySpan<byte> Raw(Half[] h) => MemoryMarshal.AsBytes(h.AsSpan());
+        Texture[] next = [gpu.MakeTexture(Raw(light.Shade), light.ShadeSide, light.ShadeSide, rg, 4, false, "shade"), gpu.MakeTexture(Raw(light.ShadeFar), light.FarSide, light.FarSide, rg, 4, false, "far shade"), gpu.MakeTexture(Raw(light.Bounce), light.BounceSide, light.BounceSide, rgba, 8, false, "bounce"), gpu.MakeTexture(Raw(light.Sky), Air.SkyW, Air.SkyH, rgba, 8, false, "sky")];
+        gpu.Device.WaitIdle(); foreach (var old in moving) gpu.Drop(old); moving = next; Light = light;
+        for (int s = 0; s < Gpu.Frames; s++) for (int i = 0; i < next.Length; i++) gpu.Bind(sets[s], still.Count + 1 + i, next[i].View, i == 3 ? turn : clamp);
+    }
+
+    /// <summary>For each square of 64 m: how far each coarser grid strays from the 1 m survey, in metres.</summary>
+    private static (int, int, float, float, float[])[] Split(float[] h)
+    {
+        int side = Ground.Side, n = (side - 1 + Patch - 1) / Patch; var all = new (int, int, float, float, float[])[n * n];
+        Parallel.For(0, n * n, k =>
+        {
+            int x0 = k % n * Patch, y0 = k / n * Patch; float low = float.MaxValue, high = float.MinValue; var error = new float[Levels]; float At(int x, int y) => h[Math.Min(y0 + y, side - 1) * side + Math.Min(x0 + x, side - 1)];
+            for (int y = 0; y <= Patch; y++) for (int x = 0; x <= Patch; x++) { var v = At(x, y); low = Math.Min(low, v); high = Math.Max(high, v); }
+            for (int l = 1; l < Levels; l++)
+            {
+                int s = 1 << l; float worst = error[l - 1];
+                for (int y = 0; y < Patch; y++) for (int x = 0; x < Patch; x++)
+                {
+                    int i = x / s * s, j = y / s * s; float u = (float)(x - i) / s, v = (float)(y - j) / s, a = At(i, j), b = At(i + s, j), c = At(i, j + s), d = At(i + s, j + s);
+                    float z = u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); worst = Math.Max(worst, Math.Abs(z - At(x, y))); // the same diagonal as relief.vert
+                }
+                error[l] = worst;
+            }
+            all[k] = (x0, y0, low, high, error);
+        }); return all;
+    }
+
+    /// <summary>What a camera would choose for this light; at night it stays darker than by day, as the eye expects.</summary>
+    public float Exposure { get { var e = Light.Direct * (MathF.Max(Light.Towards.Z, 0.12f) * (0.12f + 0.88f * MathF.Sqrt(Light.Lit))) + Light.SkyMean * MathF.PI; return 13f * MathF.Pow(0.83f / MathF.Max(Vector3.Dot(e, new(0.2126f, 0.7152f, 0.0722f)), 1e-9f), 0.86f); } }
+
+    public void Draw(CommandBuffer cb, int slot, View v, Season season)
+    {
+        var (w, h) = gpu.Size; var (right, up, ahead) = v.Axes(); float fx = 1f / MathF.Tan(v.Fov * MathF.PI / 360f), fy = fx * w / h, near = 0.3f, pixel = 2f / (fx * w); var f = new Span<Vector4>((void*)uniform[slot].Mapped, UniformFloats / 4); var l = Light;
+        f[0] = new(right, fx); f[1] = new(up, fy); f[2] = new(ahead, near); f[3] = new(v.Eye, pixel); f[4] = new(l.Towards, v.Exposition > 0 ? v.Exposition : Exposure * MathF.Pow(2, v.Clarte)); f[5] = new(l.Direct, l.Mie); for (int i = 0; i < 4; i++) f[6 + i] = l.SkyShape[i];
+        f[10] = new(season.SnowDay, season.Leaves, season.Autumn, season.Grass); f[11] = new(season.Flow, season.Ice, season.Dust, season.Mist); f[12] = new(l.Sun, l.SunHeight); f[13] = new(l.Moon, l.MoonLit); f[14] = new(w, h, v.Temps, v.Essai); for (int i = 0; i < 4; i++) f[15 + i] = new(B(i * 4), B(i * 4 + 1), B(i * 4 + 2), B(i * 4 + 3));
+        float B(int i) => i < v.Briques.Length ? v.Briques[i] : 1;
+        cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, layout, 0, [sets[slot]], []); cb.BindPipeline(VkPipelineBindPoint.Graphics, sky); cb.Draw(3, 1, 0, 0); cb.BindPipeline(VkPipelineBindPoint.Graphics, ground); Triangles = 0; Draws = 0;
+        Span<Vector3> planes = [Vector3.Normalize(ahead + right * fx), Vector3.Normalize(ahead - right * fx), Vector3.Normalize(ahead + up * fy), Vector3.Normalize(ahead - up * fy)]; var push = stackalloc int[8];
+        void Square(int x, int y, int step, int cells, float skirt, bool far) { push[0] = x; push[1] = y; push[2] = step; push[3] = cells; ((float*)push)[4] = skirt; ((float*)push)[5] = far ? 1 : 0; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); int count = (cells + 2) * (cells + 2) * 6; cb.Draw(count, 1, 0, 0); Triangles += count / 3; Draws++; }
+        foreach (var (x, y, low, high, error) in patches)
+        {
+            Vector3 centre = new Vector3(x - 2500 + Patch / 2f, 2500 - y - Patch / 2f, (low + high) / 2) - v.Eye; float radius = new Vector3(Patch / 2f, Patch / 2f, (high - low) / 2).Length() + 1; if (Vector3.Dot(centre, ahead) < -radius) continue;
+            bool hidden = false; foreach (var p in planes) if (Vector3.Dot(centre, p) < -radius) { hidden = true; break; } if (hidden) continue;
+            float distance = MathF.Max(centre.Length() - radius, 1f); int level = 0; while (level + 1 < Levels && error[level + 1] < v.ErreurPixels * pixel * distance) level++;
+            Square(x, y, 1 << level, Patch >> level, 1f + error[Math.Min(level + 1, Levels - 1)] * 2, false);
+        }
+        for (int y = 0; y < Ground.FarSide - 1; y += 100) for (int x = 0; x < Ground.FarSide - 1; x += 100)
+        {
+            var c = new Vector3(x * 15 - 14250 - v.Eye.X, 14250 - y * 15 - v.Eye.Y, 0); bool hidden = Vector3.Dot(c, ahead) < -2400; foreach (var p in planes[..2]) if (Vector3.Dot(c, p) < -2400) hidden = true; if (!hidden) Square(x, y, 1, 100, 60, true);
+        }
+    }
+
+    public void Develop(CommandBuffer cb, int slot, float fade)
+    {
+        var push = stackalloc Vector4[] { new(Light.Moonlit ? 1 : 0, 0.10f, fade, 1.24f), new(Light.White, 0) }; cb.BindPipeline(VkPipelineBindPoint.Graphics, develop); cb.BindDescriptorSets(VkPipelineBindPoint.Graphics, lightPipe, 0, [lights[slot]], []); cb.PushConstants(lightPipe, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(3, 1, 0, 0);
+    }
+
+    public void Dispose()
+    {
+        gpu.Resized -= Follow; gpu.Device.WaitIdle(); DropPipelines(); gpu.Device.DestroyPipelineLayout(layout, null); gpu.Device.DestroyPipelineLayout(lightPipe, null); pool.Dispose(); setLayout.Dispose(); lightLayout.Dispose(); foreach (var u in uniform) gpu.Drop(u); foreach (var t in still.Concat(moving)) gpu.Drop(t); foreach (var s in new[] { clamp, turn, screen }) gpu.Device.DestroySampler(s, null);
+    }
+}

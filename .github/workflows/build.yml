@@ -1,0 +1,18 @@
+# Started by hand only: no push, no pull request and no schedule starts it.
+name: build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: ./tools/get-logo.ps1
+      - run: dotnet build src/EarthExpeditions -c Release
+      # calendar, sky and every shader: needs no graphics card and no place data
+      - run: dotnet run --project src/EarthExpeditions -c Release --no-build -- --check

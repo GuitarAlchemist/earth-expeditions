@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+# Fetched by tools/get-logo.ps1 or .sh, from its owner's own repository
+/src/EarthExpeditions/branding/*.png
+# Place packs hold survey data and are never part of the source
+/packs/**/*.r32f
+/packs/**/*.rg16s
+/packs/**/*.rgba8
+/packs/**/*.rgba16f
+/packs/**/*.r8
+/captures/
