@@ -9,7 +9,7 @@ using Pack = EarthExpeditions.Pack;
 
 // EarthExpeditions [--lang fr|en] [--shaders glsl|slang] [--pack DIR [--unpinned-pack] | --packs DIR] [--packs-key PUBLIC] [--reserve DIR] [--views FILE.json --capture DIR] [--size W H] [--samples N]
 // EarthExpeditions --import DIR | --places | --back | --forget | --check     none of these opens a window
-string? capture = null, viewsPath = null; var home = AppContext.BaseDirectory; string? packed = null, packKey = null; string reserve = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthExpeditions", "places"); string pack = Path.Combine(home, "packs", "gavarnie"); var size = new int2(1600, 900); int samples = 4; bool check = false, start = false, pinned = true, places = false, back = false, forget = false; bool slang = true, shaderCheck = false, runtimeShaderCheck = false; string? asked = null, bring = null, chosen = null, moduleReceipt = null;
+string? capture = null, viewsPath = null; var home = AppContext.BaseDirectory; string? packed = null, packKey = null; string reserve = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarthExpeditions", "places"); string pack = Path.Combine(home, "packs", "gavarnie"); var size = new int2(1600, 900); int samples = 4; bool check = false, start = false, pinned = true, places = false, back = false, forget = false; bool weather = false; bool slang = true, shaderCheck = false, runtimeShaderCheck = false; string? asked = null, bring = null, chosen = null, moduleReceipt = null;
 for (int i = 0; i < args.Length; i++)
     switch (args[i])
     {
@@ -28,6 +28,7 @@ for (int i = 0; i < args.Length; i++)
         case "--samples" when i + 1 < args.Length: samples = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
         case "--size" when i + 2 < args.Length: size = new(int.Parse(args[i + 1], CultureInfo.InvariantCulture), int.Parse(args[i + 2], CultureInfo.InvariantCulture)); i += 2; break;
         case "--unpinned-pack": pinned = false; break;
+        case "--weather": weather = true; break;
         case "--check": check = true; break;
         case "--shader-check": shaderCheck = true; break;
         case "--shader-runtime-check": runtimeShaderCheck = true; break;
@@ -65,9 +66,13 @@ try
         var shelf = Places(); if (back) Console.WriteLine(Texts.Of("Retour au lieu précédent : ", "Back to the place before: ") + shelf.Back()); if (bring is not null) Bring(shelf, bring); if (forget) shelf.Forget(); var s = shelf.Read();
         Console.WriteLine(s is null ? Texts.Of("Aucun lieu gardé", "No place kept") : Texts.Of($"Montré : {s.Now}\nGardé pour revenir : {s.Before?.ToString() ?? "rien"}\nPlace prise : {Mb(shelf.Used())}", $"Shown: {s.Now}\nKept to go back to: {s.Before?.ToString() ?? "nothing"}\nRoom taken: {Mb(shelf.Used())}")); return 0;
     }
+    if (weather && !slang) throw new InvalidDataException("Experimental weather requires the Slang backend");
     Shaders.Choose(slang); // Entire Slang set admitted before a window or a Vulkan allocation.
     Shaders.Freeze(); // one exact immutable set for overlay and every scene pipeline until restart
     View[] views = viewsPath is null ? View.Start : View.Load(viewsPath);
+    if (weather) views = views.Select(v => v.WithWeather()).ToArray();
+    if (!slang && views.Any(v => v.Briques.Length > 12 && v.Briques[12] > 0))
+        throw new InvalidDataException("Experimental weather requires the Slang backend");
     if (capture is not null)
     {
         capture = View.CaptureFolder(capture, start ? ["logo", "credits"] : views.Select(v => v.Nom));

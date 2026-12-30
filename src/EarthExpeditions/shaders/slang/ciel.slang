@@ -1,4 +1,5 @@
 import commun;
+import meteo;
 import bruit;
 import etoiles;
 struct Passage
@@ -41,6 +42,15 @@ float3 etoiles(float3 d)
     {
         float3 x = normalize(cross(C.lune.xyz, float3(0, 0, 1))), y = cross(x, C.lune.xyz); float2 e = float2(dot(d, x), dot(d, y)) / q; float3 nn = x * e.x + y * e.y - C.lune.xyz * sqrt(max(1.0 - dot(e, e), 0.0));
         L += float3(1.0, 0.96, 0.88) * (0.10 * smoothstep(0.0, 0.08, dot(nn, C.soleil.xyz)) * (1.0 + 0.3 * bruit(nn * 2.6))) * 0.31 * (1.0 - smoothstep(q - f, q + f, m)) * 0.8 * lerp(1.0, 9.0 / max(C.lumiere.w, 9.0) * 9.0, smoothstep(-2.0, -10.0, C.soleil.w));
+    }
+    if (C.dynamique > 0.0 && d.z > 0.015 && C.soleil.w > -6.0 && C.oeil.z < NUAGE_Z)
+    {
+        float dist = (NUAGE_Z - C.oeil.z) / d.z;
+        float c = nuageDensite(C.oeil.xy + d.xy * dist, C.taille.z, dist * C.oeil.w);
+        c *= C.dynamique * smoothstep(0.015, 0.10, d.z) * smoothstep(-6.0, 5.0, C.soleil.w);
+        float rim = 0.35 * pow(max(dot(d, C.soleil.xyz), 0.0), 12.0);
+        float3 cloud = C.ciel[0].rgb * (1.0 + rim) + C.direct.rgb * (0.14 + rim) / PI;
+        L = lerp(L, cloud, c * 0.92);
     }
     // l'œil habitué à la nuit : l'éclat des étoiles est réglé pour l'écran, et la pleine lune en efface la plupart
     L *= C.lumiere.w; float nuit = smoothstep(-7.0, -15.0, C.soleil.w); if (nuit > 0.0) L += 1.9 * etoiles(d) * nuit * (1.0 - 0.72 * C.lune.w * smoothstep(-0.02, 0.25, C.lune.z)); return float4(L, 1.0);

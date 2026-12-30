@@ -11,7 +11,7 @@ internal static class Visit
     {
         int at = 0, ready = -1; var eye = stand(views[0]) with { Mots = true }; bool help = true, credits = false; var held = new HashSet<GlfwKey>(); (Moment Date, float Haze, int Step) lit = default; var work = new Latest<(Moment Date, float Haze, int Step), Lighting>();
         scene.Set(Lighting.Make(scene.Ground, eye.When, eye.Trouble, 2)); lit = (eye.When, eye.Trouble, 2);
-        var time = Stopwatch.StartNew(); double last = 0; bool leave = false; (string Text, double Until) note = ("", 0); var scope = new Scope(); (double X, double Y)? drag = null;
+        float[]? weatherBricks = null; var time = Stopwatch.StartNew(); double last = 0; bool leave = false; (string Text, double Until) note = ("", 0); var scope = new Scope(); (double X, double Y)? drag = null;
         // as in planetary-expeditions: the wheel opens the telescope, zooms, and closes it once at its lowest power; the right button aims
         window.OnScroll += (_, turn) => { float steps = (float)turn.Y; if (steps == 0 || !float.IsFinite(steps)) return; if (!scope.Active) { if (steps > 0) scope.Open(eye); } else if (steps < 0 && scope.AtLeast) eye = scope.Close(eye); else scope.Turn(steps); };
         window.OnMouseButton += (w, button, action, _) => { if (button == GlfwMouseButton.Right) drag = action == GlfwButtonAction.Press && scope.Active ? (w.CursorPos.X, w.CursorPos.Y) : null; };
@@ -24,7 +24,7 @@ internal static class Visit
             if (action != GlfwKeyAction.Press) return;
             switch (key)
             {
-                case GlfwKey.Tab: if (scope.Active) eye = scope.Close(eye); at = (at + 1) % views.Length; eye = stand(views[at]) with { Mots = eye.Mots, When = eye.When }; break;
+                case GlfwKey.Tab: weatherBricks = null; if (scope.Active) eye = scope.Close(eye); at = (at + 1) % views.Length; eye = stand(views[at]) with { Mots = eye.Mots, When = eye.When }; break;
                 case GlfwKey.N: ready = (ready + 1) % Season.Ready.Length; eye = eye with { When = Season.Ready[ready] }; work.Jump(); note = (Texts.Season(ready), last + 2.5); break;
                 case GlfwKey.PageUp: eye = eye with { When = eye.When.AddMonths(1) }; work.Jump(); break;
                 case GlfwKey.PageDown: eye = eye with { When = eye.When.AddMonths(-1) }; work.Jump(); break;
@@ -36,7 +36,11 @@ internal static class Visit
                 case GlfwKey.H: help = !help; break;
                 case GlfwKey.T: eye = eye with { Mots = !eye.Mots }; break;
                 case GlfwKey.F1: credits = !credits; break;
-                case GlfwKey.B: eye = eye with { Briques = eye.Briques.Length == 0 ? new float[16] : [] }; break;
+                case GlfwKey.B:
+                    if (weatherBricks is not null) { eye = eye with { Briques = weatherBricks }; weatherBricks = null; }
+                    else if (eye.Briques.Length > 12 && eye.Briques[12] > 0) { weatherBricks = eye.Briques; eye = eye with { Briques = new float[13] }; }
+                    else eye = eye with { Briques = eye.Briques.Length == 0 ? new float[16] : [] };
+                    break;
                 case GlfwKey.R: Console.WriteLine(Texts.Of("Redémarrez pour recharger les shaders.", "Restart to reload shaders.")); break;
             }
         };

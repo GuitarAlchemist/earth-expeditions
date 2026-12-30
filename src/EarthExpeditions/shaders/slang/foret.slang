@@ -1,4 +1,5 @@
 import commun;
+import meteo;
 import bruit;
 // Une tache de forêt : un point laser. Mesuré : sa place. Déduit : sa normale, son espèce, son tronc. Le hasard vient de son numéro.
 struct Tache { float3 p, n; uint genre; float h, prof, dessus; float2 tronc; bool attache; };
@@ -10,5 +11,8 @@ Tache tache(int i)
     t.n = float3(float(c & 255u) - 128.0, float((c >> 8) & 255u) - 128.0, 0.0) / 127.0; t.n.z = sqrt(max(1.0 - dot(t.n.xy, t.n.xy), 0.04)); return t;
 }
 // Près de l'œil, une tache devient de vraies feuilles : vrai si c'est le cas pour elle. Le passage est tiré au sort, tache par tache.
+// The shared measured trunk anchor avoids branch/splat/leaf divergence on a slope.
+float3 racine(Tache k) { return k.attache ? float3(k.tronc, solA(k.tronc)) : float3(k.p.xy, k.p.z - k.dessus); }
+float2 poussee(Tache k) { float3 a = racine(k); return flexion(a.xy, k.p.z - a.z, C.taille.z); }
 bool depres(float d, float h, float rayon) { return d < rayon * (0.84 + 0.16 * h); }
 float nudite(uint genre, float arbre) { return genre == 1u ? 1.0 - clamp(C.saison.y * 1.3 - 0.3 * arbre, 0.0, 1.0) : 0.0; }

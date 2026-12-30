@@ -152,6 +152,14 @@ internal static class Checks
         var file = Path.Combine(room.FullName, "views.json"); View[] Load(string json) { File.WriteAllText(file, json); return View.Load(file); }
         r.Say(Load("""[{"nom":"ete","date":"2026-07-05T13:45"}]""")[0].When.Utc.Hour == 11, "a view file is read"); r.Refused(() => Load("""[{"nom":"a"},{"nom":"A"}]"""), "two views with one name"); r.Refused(() => Load("""[{"nom":"a","fov":0}]"""), "a view with no width"); r.Refused(() => Load("""[{"nom":"a","date":"2026-03-29T02:30"}]"""), "a view at an hour that does not exist"); r.Refused(() => Load("[]"), "no view");
         foreach (var (bad, what) in new[] { ("\"z\":1e30", "a view at a height of 1e30"), ("\"briques\":[10]", "a brick at 10"), ("\"briques\":[-1]", "a brick below 0"), ("\"briques\":null", "bricks that are null"), ("\"date\":null", "a date that is null"), ("\"date\":\"\"", "an empty date"), ("\"el\":91", "a look past the zenith"), ("\"x\":5000", "a view off the map"), ("\"fov\":60,\"fov\":30", "a field given twice"), ("\"exposition\":1e9", "an exposure of 1e9"), ("\"lunette\":1001", "a telescope past 1000"), ("\"lunette\":0.5", "a telescope below 1") }) r.Refused(() => Load("[{\"nom\":\"a\"," + bad + "}]"), what);
+        var legacy = new View { Briques = [0, .5f] };
+        var wet = legacy.WithWeather();
+        r.Say(legacy.Brick(12)==0 && wet.Brick(12)==1 && wet.Briques.Length==13 &&
+            wet.Briques[..12].SequenceEqual(Enumerable.Range(0,12).Select(legacy.Brick)) &&
+            legacy.Briques.Length==2, "weather is explicit and preserves every legacy brick");
+        string b13 = string.Join(",", Enumerable.Repeat("1",13));
+        r.Say(Load("[{\"nom\":\"weather\",\"briques\":["+b13+"]}]")[0].Brick(12)==1, "explicit weather view is retained");
+        r.Refused(() => Load("[{\"nom\":\"a\",\"briques\":["+b13+",1]}]"), "unknown extra weather brick");
         r.Refused(() => View.LocalPath(@"\\server\share"), "a network share"); r.Refused(() => View.LocalPath("//server/share"), "a network share, other slashes");
         var out1 = Path.Combine(room.FullName, "out"); View.CaptureFolder(out1, ["ete"]); File.WriteAllText(Path.Combine(out1, "ete.png"), "mine"); r.Refused(() => View.CaptureFolder(out1, ["ete"]), "a picture already there");
     }
