@@ -17,13 +17,13 @@ vec3 herbeAu(float vert, vec3 p, float px)
 {
     float v = clamp(C.saison.w + 0.35 * motif(p + 57.0, 60.0, px, 4), 0.0, 1.0);
     vec3 sec = vec3(0.205, 0.155, 0.078), frais = vec3(0.046, 0.068, 0.019);
-    return mix(vec3(0.185, 0.165, 0.130), mix(sec, frais, v), smoothstep(0.1, 0.75, vert)) * (1.0 + 0.55 * motif(p, 2.5, px, 6));
+    return mix(vec3(0.185, 0.165, 0.130), mix(sec, frais, v), smoothstep(0.1, 0.75, vert)) * (1.0 + 0.45 * motif(p, 0.8, px, 4) + 0.28 * motif(p + 21.0, 11.0, px, 3));
 }
 // Hêtres : bourgeons, vert d'été, cuivre, puis branches nues. h : hasard de l'arbre, 0 à 1.
 vec3 hetreAu(float h)
 {
     float f = C.saison.y, a = clamp(C.saison.z * 1.35 - 0.35 * h, 0.0, 1.0);
-    vec3 vert = mix(vec3(0.085, 0.125, 0.020), vec3(0.030, 0.058, 0.010), smoothstep(230.0, 262.0, C.saison.x)), or = mix(vec3(0.235, 0.105, 0.022), vec3(0.150, 0.050, 0.016), h);
+    vec3 vert = mix(vec3(0.080, 0.118, 0.018), vec3(0.029, 0.050, 0.0070), smoothstep(230.0, 262.0, C.saison.x)), or = mix(vec3(0.235, 0.105, 0.022), vec3(0.150, 0.050, 0.016), h);
     return mix(vec3(0.088, 0.076, 0.066), mix(vert, or, a), clamp(f * 1.3 - 0.3 * h, 0.0, 1.0));
 }
-vec3 sapin(float h) { return mix(vec3(0.010, 0.019, 0.009), vec3(0.019, 0.032, 0.012), h); }
+vec3 sapin(float h) { return mix(vec3(0.0080, 0.0145, 0.0052), vec3(0.016, 0.026, 0.0075), h); }

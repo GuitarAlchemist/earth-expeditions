@@ -111,7 +111,7 @@ internal sealed unsafe class Scene : IDisposable
         if (B(6) > 0)
         {
             cb.BindPipeline(VkPipelineBindPoint.Graphics, grass);
-            foreach (var (gap, from, to) in new[] { (0.09f, 0f, 9f), (0.24f, 9f, 34f), (0.7f, 34f, 110f) }) { int n = (int)(2 * to / gap) + 2; push[0] = n; ((float*)push)[4] = gap; ((float*)push)[5] = from; ((float*)push)[6] = to; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(n * n * 15, 1, 0, 0); Triangles += n * n * 5; Draws++; }
+            foreach (var (gap, from, to) in new[] { (0.075f, 0f, 7f), (0.17f, 7f, 24f), (0.42f, 24f, 75f), (1.1f, 75f, 230f) }) { int n = (int)(2 * to / gap) + 2; push[0] = n; ((float*)push)[4] = gap; ((float*)push)[5] = from; ((float*)push)[6] = to; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(n * n * 15, 1, 0, 0); Triangles += n * n * 5; Draws++; }
         }
         if (B(4) > 0 && B(5) <= 0.5f) { cb.BindPipeline(VkPipelineBindPoint.Graphics, crowns); push[0] = 12; push[1] = 9; ((float*)push)[5] = v.Degage; cb.PushConstants(layout, Gpu.Both, 0, new ReadOnlySpan<byte>(push, 32)); cb.Draw(12 * 9 * 6, treeCount, 0, 0); Triangles += 12 * 9 * 2 * treeCount; Draws++; }
         Spots = 0; if (B(4) > 0 && B(5) > 0.5f)
